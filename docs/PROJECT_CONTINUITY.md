@@ -1,6 +1,6 @@
 # NEXORA — Project Continuity and Engineering State
 
-Last updated: 2026-11-16 (NEXORA Android 0.4.0 CI and signed APK complete)
+Last updated: 2026-11-30 (portrait clamshell gameplay update prepared; CI/device validation pending)
 
 This is the durable engineering handoff for the Android NEXORA app. Update it after every meaningful implementation, test, or decision. Do not rely on chat history alone.
 
@@ -62,6 +62,15 @@ This is the durable engineering handoff for the Android NEXORA app. Update it af
 - Menu actions: Save State, Load State, speed selector, Link Cable / Pokémon trade, and Exit game.
 - Opening the menu pauses frame/audio processing; closing resumes the game. Android Back remains a separate action.
 - Save/Load closes the menu after the operation and reports the result.
+
+### Portrait clamshell gameplay update — 2026-11-30
+- Replaced the simple portrait control deck with a GBA SP-inspired clamshell composition: upper black display bezel, hinge seam, speaker details, lower D-pad/action-button deck, MENU/SELECT/START and TURBO.
+- Portrait shell is opaque, so a selected wallpaper can no longer show through the body/control area. The wallpaper remains behind the shell/outside its edges.
+- Shell base color is user-selectable in Settings > Appearance (green, purple, graphite, silver, red, blue). Highlight and shadow tones are derived from the selected base color; the choice is shared between portrait/landscape profiles.
+- TURBO toggles between 1.0x and 3.0x. The standard in-game function menu still provides 1.0x/1.5x/2.0x/3.0x.
+- GameFrame continues to fit the active native aspect ratio instead of stretching GB/GBC frames to GBA dimensions. The display bezel clips zoomed content to its screen area.
+- This update is prepared on `integration/save-state-audio-unified`, layered on the unified development PR #33 through PR #37. It does not change `main`.
+- Validation still required: GitHub Actions build/JVM tests, then Motorola G54 checks with Pokémon Yellow, Pokémon Red, and a GBA title. Confirm each image is centered, fully visible, correctly scaled, and never leaks wallpaper into the shell. CI success alone is not physical-device validation.
 
 ### Save States
 - JNI calls mGBA `mCoreSaveStateNamed` / `mCoreLoadStateNamed` with `SAVESTATE_ALL`.
