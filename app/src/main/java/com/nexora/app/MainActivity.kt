@@ -3232,7 +3232,8 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                                 audioVolumePercent = touchSettings.audioVolumePercent,
                                 gameScreenScalePercent = touchSettings.gameScreenScalePercent,
                                 controlsOnGameScreen = touchSettings.controlsOnGameScreen,
-                                clipOverlayControls = touchSettings.clipOverlayControls
+                                clipOverlayControls = touchSettings.clipOverlayControls,
+                                shellColorArgb = touchSettings.shellColorArgb
                             )
                         )
                         showResetControlsConfirmation = false
