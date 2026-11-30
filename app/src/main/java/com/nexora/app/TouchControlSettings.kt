@@ -28,7 +28,8 @@ data class TouchControlSettings(
     val selectSizeDp: Int = 48, val selectOffsetXDp: Int = 0, val selectOffsetYDp: Int = 0,
     val startSizeDp: Int = 48, val startOffsetXDp: Int = 0, val startOffsetYDp: Int = 0,
     val defaultSpeed: Float = 1.0f,
-    val audioVolumePercent: Int = 100
+    val audioVolumePercent: Int = 100,
+    val shellColorArgb: Long = 0xFF238A5DL
 )
 
 object TouchControlSettingsStore {
@@ -86,7 +87,8 @@ object TouchControlSettingsStore {
             selectSizeDp = p.getInt("select_size", p.getInt("system_size", 48)).coerceIn(28, 96), selectOffsetXDp = p.getInt("select_x", p.getInt("system_x", 0)).coerceIn(-180, 180), selectOffsetYDp = p.getInt("select_y", p.getInt("system_y", 0)).coerceIn(-180, 180),
             startSizeDp = p.getInt("start_size", p.getInt("system_size", 48)).coerceIn(28, 96), startOffsetXDp = p.getInt("start_x", p.getInt("system_x", 0)).coerceIn(-180, 180), startOffsetYDp = p.getInt("start_y", p.getInt("system_y", 0)).coerceIn(-180, 180),
             defaultSpeed = legacy.getFloat("default_speed", 1.0f).takeIf { it in listOf(1.0f, 1.5f, 2.0f, 3.0f) } ?: 1.0f,
-            audioVolumePercent = legacy.getInt("audio_volume", 100).coerceIn(0, 100)
+            audioVolumePercent = legacy.getInt("audio_volume", 100).coerceIn(0, 100),
+            shellColorArgb = p.getLong("shell_color", 0xFF238A5DL)
         )
     }
 
@@ -101,6 +103,7 @@ object TouchControlSettingsStore {
             .putInt("game_screen_scale", s.gameScreenScalePercent.coerceIn(60, 120))
             .putBoolean("controls_on_game_screen", s.controlsOnGameScreen)
             .putBoolean("clip_overlay_controls", s.clipOverlayControls)
+            .putLong("shell_color", s.shellColorArgb)
             .putInt("dpad_x", s.dpadOffsetXDp.coerceIn(-180, 180))
             .putInt("dpad_y", s.dpadOffsetYDp.coerceIn(-180, 180))
             .putInt("action_x", s.actionOffsetXDp.coerceIn(-180, 180))
