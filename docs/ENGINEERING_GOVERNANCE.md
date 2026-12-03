@@ -110,8 +110,9 @@ Usar estados explícitos:
 
 ### Fase A — Governança e inventário
 - [x] Registrar princípios de engenharia e critérios de aceite.
-- [ ] Inventariar PRs/branches abertas e identificar sobreposições.
-- [ ] Identificar a linha canônica da próxima versão.
+- [x] Inventário inicial das PRs candidatas e suas relações de base.
+- [x] Identificar a linha canônica candidata da próxima versão.
+- [ ] Completar o inventário de todas as branches e comparar conteúdos exclusivos.
 - [ ] Definir matriz de compatibilidade e validação.
 
 ### Fase B — Diagnóstico e estabilidade
@@ -172,3 +173,42 @@ Avaliar cada proposta por utilidade, viabilidade, impacto no desempenho, compati
 - **Rejeitada**
 
 A aprovação de uma ideia não autoriza automaticamente implementação, merge ou remoção de código. O mantenedor deve poder revisar mudanças de escopo e integração.
+
+
+## 10. Inventário inicial das PRs — 2026-12-03
+
+Este snapshot registra o estado consultado no GitHub em 2026-12-03. Ele cobre as PRs mais diretamente relacionadas à próxima versão e não substitui a comparação de todas as branches.
+
+| PR | Base → head | Escopo observado | CI observado | Decisão atual |
+|---|---|---|---|---|
+| #33 | `main` → `feature/nexora-unified-next-release` (`d0ff964`) | 79 arquivos; consolidação do app GBA/GB/GBC, biblioteca, controles, áudio, Save States e Link Cable | Android build #698: success | Linha-base candidata da próxima versão |
+| #37 | PR #33 → `integration/save-state-audio-unified` (`5664570`) | 9 arquivos; shell retrô, ajustes de áudio/Save State e persistência de aparência | Android build #713: success | Camada incremental sobre #33; revisar antes de integrar |
+| #30 | `feature/library-folders` → `feature/player-speed-and-touch-gestures` (`08d164a`) | 13 arquivos; navegação, menu de jogo e gestos/velocidade | Android build #719: success | Linha paralela; comparar com #33/#37 antes de aproveitar mudanças |
+| #42 | `main` → `docs/engineering-governance` (`e2b01f8`) | Documento de governança | Não exige build Android | Revisão documental independente |
+
+### Dependências e sobreposições
+
+- #37 é explicitamente baseada na head da #33. As duas alteram `app/build.gradle.kts`, `app/src/main/cpp/native_bridge.cpp` e `app/src/main/java/com/nexora/app/MainActivity.kt`, além de documentação. A ordem de revisão deve respeitar #33 antes de #37.
+- #30 usa uma base diferente (`feature/library-folders`) e não deve ser mesclada diretamente na cadeia #33 → #37. Seus recursos devem ser comparados e portados seletivamente somente se ainda não estiverem presentes na linha candidata.
+- #42 é isolada em documentação e pode ser revisada separadamente.
+- A branch `main` consultada aponta para `03c18c0`; deve permanecer intacta até que os gates da linha candidata sejam satisfeitos e o mantenedor autorize a integração.
+
+### Evidência e limites
+
+Os workflows #698, #713 e #719 terminaram com conclusão `success`. Isso comprova que esses commits passaram pelo workflow Android observado; não comprova instalação/execução correta no aparelho nem valida áudio, Save State, GB/GBC ou multiplayer real.
+
+A revisão estática da #37 identificou alterações em:
+- uso de `PlaybackParams.setSpeed` com fallback para `setPlaybackRate`;
+- abertura do arquivo temporário de Save State com `O_RDWR`;
+- substituição do deck retrato pelo console clamshell e opção TURBO;
+- sincronização da cor do console entre perfis de orientação.
+
+Essas alterações foram registradas como pontos de revisão, não como defeitos confirmados. A correção de Save State precisa de teste de ciclo completo em aparelho; áudio precisa de medição nas quatro velocidades; layout precisa de verificação física em retrato/paisagem.
+
+### Próxima sequência
+
+1. Completar o inventário de PRs e branches que possam conter trabalho exclusivo.
+2. Revisar estaticamente #33 e #37, começando pelos arquivos JNI, ciclo de vida do core, áudio e persistência.
+3. Corrigir problemas comprovados em PRs pequenas, mantendo a cadeia de dependência.
+4. Só então iniciar a decomposição incremental de `MainActivity.kt` e a instrumentação de desempenho.
+5. Não mesclar em `main` nem declarar release pronta sem validação física e autorização explícita.
