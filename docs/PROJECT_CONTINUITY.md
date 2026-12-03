@@ -1,6 +1,6 @@
 # NEXORA — Project Continuity and Engineering State
 
-Last updated: 2026-11-14 (landscape navigation rail direction updated)
+Last updated: 2026-12-03 (landscape rail and unified gameplay tools menu implemented; CI pending)
 
 This document is the durable handoff point for work across ChatGPT conversations. Update it whenever a meaningful implementation, decision, test result, or blocker changes. Do not rely on chat summaries as the only record.
 
@@ -20,7 +20,7 @@ This document is the durable handoff point for work across ChatGPT conversations
 - PR #29 contains the restored touch-control layout and the Library folder work. It has not been merged.
 - New working branch: `feature/player-speed-and-touch-gestures`
 - New draft PR: [#30 — Add runtime emulation speed and continuous D-pad gestures](https://github.com/Cartago137/NEXORA/pull/30)
-- Current PR #30 head at this handoff: `5635ef54a9c6a4c193f0f80f718637566ff0118d`; PR is open and remains draft. Subsequent continuity-document commits may advance the head.
+- PR #30 is open and remains draft; latest implementation commits include `fb8065ce4483f37e85baea4fc445cf7c9bebe998` (landscape navigation + gameplay tools menu) and the follow-up import correction. Never merge without explicit user approval.
 - Implementation commits: `7432b8619f9d00f61370a622c7bedc07cc9cb8a0`, `7b2be717f3c8556b5af5515a7ed737451607cb0a`, `42d814b90983ed6806693844356f6913460ef35b`
 - CI trigger correction commit: `5e8c69e033d62b65683bf74491bc3c00803297d0`
 - New work must branch from the latest accepted development line and remain in a draft PR until reviewed and physically tested.
@@ -36,7 +36,7 @@ The user has now explicitly requested changing the previously discussed landscap
 - The main content area occupies the remaining wider space to the LEFT of the rail. Give game covers, featured games, and library content visual priority and enough room; adapt grids and spacing to the available width.
 - Preserve the current selected destination, navigation state, and scroll position when rotating between portrait and landscape.
 - Apply the same responsive navigation behavior across Principal/Home, Biblioteca, and Configurações; avoid duplicating navigation controls.
-- This is a product/UI requirement recorded for implementation; do not claim it is already implemented or physically validated unless code, build, and device checks confirm it.
+- Implemented in `MainActivity.kt` on 2026-12-03: `NexoraApp` now selects a right-side vertical rail in landscape and retains the bottom bar in portrait. The main content fills the remaining left area. CI build and physical-device validation are pending.
 
 ## Previously implemented in the baseline (not yet confirmed by the user on-device)
 
@@ -106,7 +106,7 @@ The user reconfirmed on 2026-11-14 that optional gameplay actions must be groupe
 - Keep Android Back available as a separate system navigation action.
 - Visual direction: dark purple premium NEXORA overlay, restrained and compact, inspired by the function-menu interaction the user liked in My Boy!, but using NEXORA's own visual identity.
 - The menu button should be positioned with the existing auxiliary controls (SELECT/START/function area) with ergonomic adaptation for portrait and landscape; it must not obstruct the game viewport or core controls.
-- Status: interaction and product behavior approved; implementation in the current feature branch is still pending. Do not claim it is already present in the APK until implemented, built, and tested.
+- Implemented in `PlayerScreen` on 2026-12-03: a single top-right hamburger button opens a dark NEXORA `AlertDialog`; opening it clears held input and pauses emulation, and closing resumes. Speed choices 1.0x/1.5x/2.0x/3.0x now live inside the menu. Save State and Load State are shown as `em breve` because no native save-state API exists in `NativeBridge` yet; do not present them as working. Exit is available from the menu. CI build and physical-device validation are pending.
 
 ## Original cat mascot — implemented in current feature branch
 
@@ -137,6 +137,14 @@ The user supplied a screenshot identifying four installed GBA games and approved
 - Covers appear in the Home featured-game card, Home carousel, and Library cards.
 - The cover images remain the property of their respective rights holders. They are fetched from third-party hosts rather than bundled as redistributable NEXORA assets. Review image-host stability and artwork rights before public distribution.
 - Other game titles continue to use the existing fallback artwork until their own cover sources are configured.
+
+## Latest UI implementation (2026-12-03)
+
+- Commit `fb8065ce4483f37e85baea4fc445cf7c9bebe998`: responsive navigation rail on the right in landscape; bottom navigation retained in portrait; unified hamburger gameplay menu with speed selection.
+- Follow-up commit adds the missing `fillMaxHeight` import required by the new rail.
+- GitHub Actions run `47215981206` (`Android build`, push event, branch `feature/player-speed-and-touch-gestures`) was in progress when recorded. Do not claim build success until it completes; inspect the job logs/results and download artifacts only after successful completion.
+- Save State / Load State are placeholders only; JNI/native save-state support is a separate unfinished task.
+- No physical-device test has been performed for this change.
 
 ## Validation checklist
 
