@@ -17,6 +17,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -48,16 +51,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.res.Configuration
@@ -412,86 +418,119 @@ private fun NexoraApp(
         }
     }
 
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     Surface(modifier = Modifier.fillMaxSize(), color = NexoraBackground) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            if (activeGameName == null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 22.dp, vertical = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 4.dp, height = 38.dp)
-                            .background(NexoraPurple, RoundedCornerShape(4.dp))
-                    )
-                    Column(modifier = Modifier.padding(start = 12.dp)) {
-                        Text(
-                            text = stringResource(R.string.brand_name),
-                            color = NexoraText,
-                            fontSize = 25.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 4.sp
-                        )
-                        Text(
-                            text = stringResource(R.string.app_tagline),
-                            color = NexoraMuted,
-                            fontSize = 9.sp,
-                            letterSpacing = 2.sp
-                        )
+        if (isLandscape) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    if (activeGameName == null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(Modifier.size(width = 4.dp, height = 34.dp).background(NexoraPurple, RoundedCornerShape(4.dp)))
+                            androidx.compose.foundation.Image(
+                                painter = painterResource(R.drawable.nexora_cat_mascot),
+                                contentDescription = stringResource(R.string.app_name),
+                                modifier = Modifier.padding(start = 8.dp).size(36.dp)
+                            )
+                            Column(Modifier.padding(start = 9.dp)) {
+                                Text(stringResource(R.string.brand_name), color = NexoraText, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                                Text(stringResource(R.string.app_tagline), color = NexoraMuted, fontSize = 8.sp, letterSpacing = 1.5.sp)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Text("●", color = NexoraPink, fontSize = 11.sp)
+                        }
                     }
-                    Spacer(Modifier.weight(1f))
-                    Text("●", color = NexoraPink, fontSize = 12.sp)
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        if (activeGameName != null) {
+                            PlayerScreen(
+                                gameName = activeGameName!!,
+                                isAppInForeground = isAppInForeground,
+                                onExit = { onExitGame(); activeGameName = null }
+                            )
+                        } else when (selectedTab) {
+                            NexoraTab.HOME -> NexoraHomeScreen(
+                                games = games,
+                                featuredGame = games.firstOrNull { it.uri == lastPlayedUri } ?: games.firstOrNull(),
+                                isLastPlayed = lastPlayedUri != null && games.any { it.uri == lastPlayedUri },
+                                onImportGame = { selectedTab = NexoraTab.LIBRARY; onImportGame() },
+                                onOpenLibrary = { selectedTab = NexoraTab.LIBRARY },
+                                onPlayGame = startGame
+                            )
+                            NexoraTab.LIBRARY -> LibraryScreen(
+                                games = games, folders = folders, onSaveFolders = onSaveFolders,
+                                onUpdateGame = onUpdateGame, onDeleteFolder = onDeleteFolder,
+                                onRemoveSelectedGames = { selected -> selected.forEach { onRemoveGame(it, false) } },
+                                message = libraryMessage, isLoadingGame = isLoadingGame,
+                                onImportGame = onImportGame, onPlayGame = { game -> startGame(game) },
+                                onClearMessage = onClearLibraryMessage,
+                                onRemoveGame = { game -> removalFailed = false; gamePendingRemoval = game }
+                            )
+                            NexoraTab.HISTORY -> HistoryScreen()
+                            NexoraTab.SETTINGS -> SettingsScreen(nativeStatus)
+                        }
+                    }
+                }
+                if (activeGameName == null) {
+                    NavigationRail(selectedTab = selectedTab, onSelect = { selectedTab = it })
                 }
             }
-
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                if (activeGameName != null) {
-                    PlayerScreen(
-                        gameName = activeGameName!!,
-                        isAppInForeground = isAppInForeground,
-                        onExit = {
-                            onExitGame()
-                            activeGameName = null
+        } else {
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (activeGameName == null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(width = 4.dp, height = 38.dp).background(NexoraPurple, RoundedCornerShape(4.dp)))
+                        androidx.compose.foundation.Image(
+                            painter = painterResource(R.drawable.nexora_cat_mascot),
+                            contentDescription = stringResource(R.string.app_name),
+                            modifier = Modifier.padding(start = 9.dp).size(42.dp)
+                        )
+                        Column(Modifier.padding(start = 10.dp)) {
+                            Text(stringResource(R.string.brand_name), color = NexoraText, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
+                            Text(stringResource(R.string.app_tagline), color = NexoraMuted, fontSize = 9.sp, letterSpacing = 2.sp)
                         }
-                    )
-                } else when (selectedTab) {
-                    NexoraTab.HOME -> NexoraHomeScreen(
-                        games = games,
-                        featuredGame = games.firstOrNull { it.uri == lastPlayedUri } ?: games.firstOrNull(),
-                        isLastPlayed = lastPlayedUri != null && games.any { it.uri == lastPlayedUri },
-                        onImportGame = {
-                            selectedTab = NexoraTab.LIBRARY
-                            onImportGame()
-                        },
-                        onOpenLibrary = { selectedTab = NexoraTab.LIBRARY },
-                        onPlayGame = startGame
-                    )
-                    NexoraTab.LIBRARY -> LibraryScreen(
-                        games = games,
-                        folders = folders,
-                        onSaveFolders = onSaveFolders,
-                        onUpdateGame = onUpdateGame,
-                        onDeleteFolder = onDeleteFolder,
-                        onRemoveSelectedGames = { selected -> selected.forEach { onRemoveGame(it, false) } },
-                        message = libraryMessage,
-                        isLoadingGame = isLoadingGame,
-                        onImportGame = onImportGame,
-                        onPlayGame = { game -> startGame(game) },
-                        onClearMessage = onClearLibraryMessage,
-                        onRemoveGame = { game ->
-                            removalFailed = false
-                            gamePendingRemoval = game
-                        }
-                    )
-                    NexoraTab.HISTORY -> HistoryScreen()
-                    NexoraTab.SETTINGS -> SettingsScreen(nativeStatus)
+                        Spacer(Modifier.weight(1f))
+                        Text("●", color = NexoraPink, fontSize = 12.sp)
+                    }
                 }
-            }
-
-            if (activeGameName == null) {
-                BottomNavigation(selectedTab = selectedTab, onSelect = { selectedTab = it })
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    if (activeGameName != null) {
+                        PlayerScreen(
+                            gameName = activeGameName!!,
+                            isAppInForeground = isAppInForeground,
+                            onExit = { onExitGame(); activeGameName = null }
+                        )
+                    } else when (selectedTab) {
+                        NexoraTab.HOME -> NexoraHomeScreen(
+                            games = games,
+                            featuredGame = games.firstOrNull { it.uri == lastPlayedUri } ?: games.firstOrNull(),
+                            isLastPlayed = lastPlayedUri != null && games.any { it.uri == lastPlayedUri },
+                            onImportGame = { selectedTab = NexoraTab.LIBRARY; onImportGame() },
+                            onOpenLibrary = { selectedTab = NexoraTab.LIBRARY },
+                            onPlayGame = startGame
+                        )
+                        NexoraTab.LIBRARY -> LibraryScreen(
+                            games = games, folders = folders, onSaveFolders = onSaveFolders,
+                            onUpdateGame = onUpdateGame, onDeleteFolder = onDeleteFolder,
+                            onRemoveSelectedGames = { selected -> selected.forEach { onRemoveGame(it, false) } },
+                            message = libraryMessage, isLoadingGame = isLoadingGame,
+                            onImportGame = onImportGame, onPlayGame = { game -> startGame(game) },
+                            onClearMessage = onClearLibraryMessage,
+                            onRemoveGame = { game -> removalFailed = false; gamePendingRemoval = game }
+                        )
+                        NexoraTab.HISTORY -> HistoryScreen()
+                        NexoraTab.SETTINGS -> SettingsScreen(nativeStatus)
+                    }
+                }
+                if (activeGameName == null) {
+                    BottomNavigation(selectedTab = selectedTab, onSelect = { selectedTab = it })
+                }
             }
         }
     }
@@ -562,6 +601,8 @@ private fun PlayerScreen(gameName: String, isAppInForeground: Boolean, onExit: (
     var frameReady by remember { mutableStateOf(false) }
     var frameError by remember { mutableStateOf(false) }
     var frameVersion by remember { mutableIntStateOf(0) }
+    var emulationSpeed by remember { mutableFloatStateOf(1.0f) }
+    var showToolsMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(gameName, isAppInForeground) {
         if (!isAppInForeground) {
@@ -614,6 +655,7 @@ private fun PlayerScreen(gameName: String, isAppInForeground: Boolean, onExit: (
             }
         }.getOrNull()
         audioTrack = createdAudioTrack
+        var appliedAudioSpeed = 1.0f
 
         // mGBA produces audio while frames run; this worker drains it without
         // blocking the Compose/UI thread or slowing down video frame pacing.
@@ -657,6 +699,19 @@ private fun PlayerScreen(gameName: String, isAppInForeground: Boolean, onExit: (
             val targetFrameNanos = 16_742_706L
 
             while (isActive) {
+                if (showToolsMenu) {
+                    NativeBridge.nativeSetKeys(0)
+                    delay(16)
+                    continue
+                }
+                // Keep Android audio consumption in step with emulation speed.
+                // Matching playback rate prevents an ever-growing PCM queue.
+                if (appliedAudioSpeed != emulationSpeed) {
+                    val requestedRate = (outputSampleRate * emulationSpeed).toInt()
+                    createdAudioTrack?.setPlaybackRate(requestedRate)
+                    appliedAudioSpeed = emulationSpeed
+                }
+
                 val frameStartNanos = System.nanoTime()
                 val rendered = withContext(Dispatchers.Default) {
                     runCatching {
@@ -679,7 +734,8 @@ private fun PlayerScreen(gameName: String, isAppInForeground: Boolean, onExit: (
                 // bitmap to be painted again even though its object identity is stable.
                 frameVersion++
 
-                val remainingNanos = targetFrameNanos - (System.nanoTime() - frameStartNanos)
+                val frameIntervalNanos = (targetFrameNanos / emulationSpeed).toLong()
+                val remainingNanos = frameIntervalNanos - (System.nanoTime() - frameStartNanos)
                 if (remainingNanos > 0L) {
                     delay((remainingNanos / 1_000_000L).coerceAtLeast(1L))
                 } else {
@@ -782,6 +838,53 @@ private fun PlayerScreen(gameName: String, isAppInForeground: Boolean, onExit: (
                 )
             }
         }
+
+        TextButton(
+            onClick = {
+                NativeBridge.nativeSetKeys(0)
+                showToolsMenu = true
+            },
+            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+                .background(NexoraPanel.copy(alpha = 0.94f), RoundedCornerShape(12.dp))
+        ) {
+            Text("☰", color = NexoraText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+
+    if (showToolsMenu) {
+        AlertDialog(
+            onDismissRequest = { showToolsMenu = false },
+            containerColor = NexoraPanel,
+            title = { Text("NEXORA — MENU DE FUNÇÕES", color = NexoraText, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Velocidade da emulação", color = NexoraMuted, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(1.0f, 1.5f, 2.0f, 3.0f).forEach { speed ->
+                            TextButton(onClick = { emulationSpeed = speed }) {
+                                Text(
+                                    "${speed}x",
+                                    color = if (emulationSpeed == speed) NexoraPink else NexoraMuted,
+                                    fontWeight = if (emulationSpeed == speed) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                    Text("Save State — em breve", color = NexoraMuted, fontSize = 13.sp)
+                    Text("Load State — em breve", color = NexoraMuted, fontSize = 13.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showToolsMenu = false }) {
+                    Text("Continuar", color = NexoraPurple)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showToolsMenu = false; onExit() }) {
+                    Text("Sair do jogo", color = NexoraPink)
+                }
+            }
+        )
     }
 }
 
@@ -824,6 +927,54 @@ private fun GameFrame(
 private fun GbaDPad() {
     Column(
         modifier = Modifier
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var activeDirectionMask = 0
+
+                    fun directionAt(position: androidx.compose.ui.geometry.Offset): Int {
+                        val halfWidth = size.width / 2f
+                        val halfHeight = size.height / 2f
+                        if (halfWidth <= 0f || halfHeight <= 0f) return 0
+
+                        val normalizedX = (position.x - halfWidth) / halfWidth
+                        val normalizedY = (position.y - halfHeight) / halfHeight
+                        val horizontal = if (abs(normalizedX) >= 0.28f) {
+                            if (normalizedX < 0f) (1 shl 5) else (1 shl 4)
+                        } else 0
+                        val vertical = if (abs(normalizedY) >= 0.28f) {
+                            if (normalizedY < 0f) (1 shl 6) else (1 shl 7)
+                        } else 0
+                        return horizontal or vertical
+                    }
+
+                    fun updateDirection(nextMask: Int) {
+                        if (nextMask == activeDirectionMask) return
+                        if (activeDirectionMask != 0) {
+                            NativeBridge.nativeClearKeys(activeDirectionMask)
+                        }
+                        if (nextMask != 0) {
+                            NativeBridge.nativeAddKeys(nextMask)
+                        }
+                        activeDirectionMask = nextMask
+                    }
+
+                    try {
+                        updateDirection(directionAt(down.position))
+                        var pointer = down
+                        while (pointer.pressed) {
+                            val event = awaitPointerEvent()
+                            pointer = event.changes.firstOrNull { it.id == down.id } ?: break
+                            updateDirection(directionAt(pointer.position))
+                            pointer.consume()
+                        }
+                    } finally {
+                        if (activeDirectionMask != 0) {
+                            NativeBridge.nativeClearKeys(activeDirectionMask)
+                        }
+                    }
+                }
+            }
             .background(NexoraPanel, RoundedCornerShape(22.dp))
             .padding(7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -831,19 +982,31 @@ private fun GbaDPad() {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Spacer(Modifier.size(46.dp))
-            GbaControl("↑", 1 shl 6, controlSize = 46)
+            DPadDirectionVisual("↑")
             Spacer(Modifier.size(46.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            GbaControl("←", 1 shl 5, controlSize = 46)
+            DPadDirectionVisual("←")
             Box(Modifier.size(46.dp).background(NexoraPanelLight, RoundedCornerShape(12.dp)))
-            GbaControl("→", 1 shl 4, controlSize = 46)
+            DPadDirectionVisual("→")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Spacer(Modifier.size(46.dp))
-            GbaControl("↓", 1 shl 7, controlSize = 46)
+            DPadDirectionVisual("↓")
             Spacer(Modifier.size(46.dp))
         }
+    }
+}
+
+@Composable
+private fun DPadDirectionVisual(label: String) {
+    Box(
+        modifier = Modifier
+            .size(46.dp)
+            .background(NexoraPanelLight, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = NexoraText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -1421,11 +1584,13 @@ private fun GameLibraryCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .background(NexoraPanelLight, RoundedCornerShape(10.dp))
-                .clickable(enabled = !selectionMode && !isLoading, onClick = onPlay),
-            contentAlignment = Alignment.Center
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(enabled = !selectionMode && !isLoading, onClick = onPlay)
         ) {
-            Text("GBA", color = NexoraPurple, fontSize = 14.sp, fontWeight = FontWeight.Black)
+            GameCoverArtwork(
+                gameName = game.name,
+                modifier = Modifier.fillMaxSize()
+            )
         }
         Text(
             game.name.substringBeforeLast('.'),
@@ -1518,6 +1683,48 @@ private fun SettingsRow(title: String, description: String) {
     ) {
         Text(title, color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Text(description, color = NexoraMuted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun NavigationRail(selectedTab: NexoraTab, onSelect: (NexoraTab) -> Unit) {
+    Column(
+        modifier = Modifier
+            .width(76.dp)
+            .fillMaxHeight()
+            .background(NexoraPanel)
+            .padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        NavigationRailItem("⌂", stringResource(R.string.nav_home), NexoraTab.HOME, selectedTab, onSelect)
+        NavigationRailItem("▦", stringResource(R.string.nav_library), NexoraTab.LIBRARY, selectedTab, onSelect)
+        NavigationRailItem("◷", stringResource(R.string.nav_history), NexoraTab.HISTORY, selectedTab, onSelect)
+        NavigationRailItem("⚙", stringResource(R.string.nav_settings), NexoraTab.SETTINGS, selectedTab, onSelect)
+    }
+}
+
+@Composable
+private fun NavigationRailItem(
+    symbol: String,
+    label: String,
+    tab: NexoraTab,
+    selectedTab: NexoraTab,
+    onSelect: (NexoraTab) -> Unit
+) {
+    val selected = selectedTab == tab
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) NexoraPanelLight else Color.Transparent)
+            .clickable { onSelect(tab) }
+            .padding(vertical = 10.dp, horizontal = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(symbol, color = if (selected) NexoraPurple else NexoraMuted, fontSize = 21.sp)
+        Text(label, color = if (selected) NexoraText else NexoraMuted, fontSize = 9.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
     }
 }
 
