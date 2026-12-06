@@ -33,6 +33,22 @@ Before starting any APK compilation intended for the user:
 ---
 
 
+## Latest worklog — 0.6.1 framebuffer candidate build completed
+
+- **Timestamp:** 2026-12-06 19:49 America/Sao_Paulo (UTC−3).
+- **Branch / source commit:** `fix/final-fantasy-framebuffer-0.6.1` / `e21d0dcd95d20691331b5096a440b6eed69b7cbc`.
+- **Candidate:** NEXORA 0.6.1, `versionCode = 18`, `applicationId = com.nexora.app`, `minSdk = 26`, ABIs `arm64-v8a` and `x86_64`; settings read from `app/build.gradle.kts` at the exact source commit.
+- **GitHub Actions:** run `47709261260`, job `146270881607`; JVM unit tests, Debug build, persistent signing preparation, signed Release build and artifact upload all completed successfully.
+- **Release artifact:** artifact ID `16012981711`, `nexora-release-apk`; downloaded as `nexora-0.6.1-release.zip`. APK SHA-256: `7e54bfff19b1f7b852fc6a6b11b62977a98eff41c3842649b5e51a734736d94a`.
+- **Signing comparison:** APK v2 signing certificate SHA-256 independently extracted from the generated APK is `c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc`, exactly matching the fingerprint recorded from the user's 0.6.0 APK. This verifies update-signature compatibility.
+- **Launcher resources:** source contains adaptive launcher icons `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml`, foreground `drawable/nexora_cat_mascot.xml`; manifest references `@mipmap/ic_launcher` and `@mipmap/ic_launcher_round`. The 0.3.1 experimental build did not have these. The 0.6.1 candidate inherits the 0.6.0 icon resources.
+- **PR:** #47 remains open/draft, base `beta/0.6.0`; not merged.
+- **Validation status:** CI/build/signing/artifact checks passed. Physical-device install, icon display, exact Final Fantasy ROM graphics, and Pokémon FireRed/save regression remain untested. Do not mark Final Fantasy issue resolved until user reports the in-game result.
+- **Delivery note:** candidate is now safe to test as an update over 0.6.0 from the signing-certificate and versionCode checks; keep existing app installed and do not uninstall.
+- **Issue:** #45 remains open; the framebuffer race fix is plausible but not yet confirmed as the complete root cause.
+
+---
+
 ## Latest worklog — Final Fantasy framebuffer synchronization candidate
 
 - **Timestamp:** 2026-12-06 19:30 America/Sao_Paulo (UTC−3).
