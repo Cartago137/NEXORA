@@ -1,5 +1,36 @@
 # NEXORA — Project Continuity and Engineering State
 
+## MANDATORY RELEASE / APK BUILD GATE — READ BEFORE EVERY NEW COMPILATION
+
+**This section is authoritative for version selection. A new chat, summary, branch, or old CI artifact must never override the latest verified user-used build recorded here.**
+
+Before starting any APK compilation intended for the user:
+
+1. Read this file first, including this gate and the latest worklog.
+2. Inspect the repository branches and open PRs; identify the active candidate branch and its exact HEAD commit. Do not assume `main` is the latest product version.
+3. Inspect the latest user-provided / user-confirmed APK and the latest successful signed Release artifact. Cross-check `versionName`, `versionCode`, `applicationId`, supported ABIs, signing certificate identity (when accessible), artifact/run ID and source commit.
+4. The **minimum baseline** is the latest version the user confirms they installed or used. A build with a lower `versionCode`, older feature set, or unrelated branch is forbidden as an update candidate.
+5. Before compiling, set a strictly higher `versionCode` and an appropriate `versionName` on the selected active candidate branch. Never reset or copy version numbers from `main` without proving it is the current user-used baseline.
+6. After compiling, verify the workflow used the intended branch and commit, tests/build/signing/upload all succeeded, and the produced APK metadata matches the planned package/version/ABIs. Inspect the artifact itself when possible; a green CI alone is insufficient.
+7. Update this document immediately after every new build with timestamp (America/Sao_Paulo, UTC−3), branch, source commit, versionName/versionCode, Actions run ID/result, artifact ID/hash, signing verification status, and device-test status.
+8. Do not deliver a Debug APK when the user needs an update-installable Release APK. Do not tell the user to uninstall their existing app to work around a rejected update; preserve app data and saves.
+9. If the latest installed APK, version metadata, source branch, or signing identity cannot be verified, stop before creating a release build and resolve the uncertainty first.
+
+### Current confirmed installation baseline — user supplied 2026-12-06
+
+- **User-confirmed latest version:** NEXORA **0.6.0**, `versionCode = 17`.
+- **Source commit associated with that version:** `1549a153b8e29743ff1516543828a4f8ff7799bb`.
+- **Branch:** `beta/0.6.0`; draft PR #44; not merged.
+- **Evidence:** user supplied the prior Release artifact ZIP in this conversation; the corresponding commit changes `app/build.gradle.kts` from 0.5.2 / code 16 to 0.6.0 / code 17.
+- **Important correction:** an experimental APK 0.3.1 / code 4 was mistakenly built from `fix/video-frame-synchronization` and was rejected by the user's Android device as an invalid package. It is **not** a valid baseline or update candidate. Do not repeat that branch/version selection.
+- **Next build rule:** any candidate intended to update this installation must be based on the 0.6.0 beta line (or a demonstrably newer user-confirmed line), retain its existing features, and use `versionCode >= 18` (strictly greater than 17).
+- **Icon audit:** the 0.3.1 experimental branch lacked launcher icon resources and manifest icon declarations. Before the next release build, inspect the 0.6.0 beta's icon resources/manifest and preserve its cat mascot icon.
+- **Signing:** the 0.3.1 workflow ran the persistent-key preparation and signed-Release steps successfully, but no direct certificate comparison with the user's installed 0.6.0 APK was completed. Signing identity compatibility remains to be verified; do not claim it is identical without certificate evidence.
+- **Device status:** Android rejected the 0.3.1 experimental APK with “Como o pacote parece ser inválido, o app não foi instalado.” Do not infer the exact rejection cause solely from that generic message.
+
+---
+
+
 ## Latest worklog — USA-only artwork matching and portrait screen adjustment
 
 - **Timestamp:** 2026-12-06T07:14:11 America/Sao_Paulo (UTC−3).
