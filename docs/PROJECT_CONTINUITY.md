@@ -33,6 +33,24 @@ Before starting any APK compilation intended for the user:
 ---
 
 
+## Latest worklog — Final Fantasy framebuffer synchronization candidate
+
+- **Timestamp:** 2026-12-06 19:30 America/Sao_Paulo (UTC−3).
+- **Stage:** investigate Final Fantasy I & II (BR) graphics corruption using the confirmed 0.6.0 product baseline; prepare a narrowly scoped presentation-layer correction.
+- **Repository / branch:** `Cartago137/NEXORA` / `fix/final-fantasy-framebuffer-0.6.1`, based on `beta/0.6.0` HEAD `1bacf0c42a61593a7a4f9737f35198e55fea98f7`.
+- **Candidate version:** `0.6.1`, `versionCode = 18`; existing user baseline remains 0.6.0 / 17 until a new build is installed and confirmed.
+- **Code change:** `MainActivity.kt` now uses one shared monitor for `Bitmap.setPixels` writes and Compose `Canvas.drawImage` reads. This addresses the concrete unsynchronized mutable-Bitmap access found in the 0.6.0 source. Native pixel conversion, mGBA configuration, BIOS flags, dimensions and 256-pixel native pitch are intentionally unchanged.
+- **Root-cause confidence:** this is a concrete race and plausible presentation-layer cause, not yet proven to be the cause of the repeated tile corruption. Do not mark Final Fantasy as fixed before the exact ROM is retested on the user's phone.
+- **mGBA history check:** issue #1711 described corruption with the OpenGL renderer and was fixed in mGBA 0.9.0 through interruptible HLE BIOS calls. NEXORA pins mGBA 0.10.5 and compiles the software renderer. Therefore the old issue is not direct evidence for changing BIOS flags or renderer configuration in this project.
+- **ROM identity:** exact user ROM SHA-256 `1756df8fd521fbc27e778884ed25114650e98ece673240b6eb67cb3f20c03a94`, CRC32 `BF81FAD2`; user confirmed it runs normally in My Boy.
+- **Signing evidence:** the user-provided 0.6.0 APK certificate SHA-256 is `c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc`. The rejected 0.3.1 APK has the same certificate fingerprint, so certificate mismatch was not the cause of that rejection; its versionCode 4 was below the installed 17. Compare the new candidate APK certificate to this exact fingerprint before delivery.
+- **Build gate:** read this document before compilation; verify candidate branch/HEAD and version metadata; CI, artifact metadata and signing comparison pending. The Android workflow triggers PRs targeting `beta/0.6.0`.
+- **PR:** not created yet at the time of this log entry.
+- **Validation:** static source edits committed; automated tests/build pending; physical-device Final Fantasy and Pokémon FireRed regression pending.
+- **Safety:** no changes to ROM, battery saves, Save State files, or `main`; do not claim the issue is resolved until user confirmation.
+
+---
+
 ## Latest worklog — USA-only artwork matching and portrait screen adjustment
 
 - **Timestamp:** 2026-12-06T07:14:11 America/Sao_Paulo (UTC−3).
