@@ -18,22 +18,35 @@ Before starting any APK compilation intended for the user:
 8. Do not deliver a Debug APK when the user needs an update-installable Release APK. Do not tell the user to uninstall their existing app to work around a rejected update; preserve app data and saves.
 9. If the latest installed APK, version metadata, source branch, or signing identity cannot be verified, stop before creating a release build and resolve the uncertainty first.
 
-### Current confirmed installation baseline — user supplied 2026-12-06
+### Current confirmed installation baseline — user tested 2026-12-06
 
-- **User-confirmed latest version:** NEXORA **0.6.0**, `versionCode = 17`.
-- **Source commit associated with that version:** `1549a153b8e29743ff1516543828a4f8ff7799bb`.
-- **Branch:** `beta/0.6.0`; draft PR #44; not merged.
-- **Evidence:** user supplied the prior Release artifact ZIP in this conversation; the corresponding commit changes `app/build.gradle.kts` from 0.5.2 / code 16 to 0.6.0 / code 17.
-- **Important correction:** an experimental APK 0.3.1 / code 4 was mistakenly built from `fix/video-frame-synchronization` and was rejected by the user's Android device as an invalid package. It is **not** a valid baseline or update candidate. Do not repeat that branch/version selection.
-- **Next build rule:** any candidate intended to update this installation must be based on the 0.6.0 beta line (or a demonstrably newer user-confirmed line), retain its existing features, and use `versionCode >= 18` (strictly greater than 17).
-- **Icon audit:** the 0.3.1 experimental branch lacked launcher icon resources and manifest icon declarations. Before the next release build, inspect the 0.6.0 beta's icon resources/manifest and preserve its cat mascot icon.
-- **Signing:** the 0.3.1 workflow ran the persistent-key preparation and signed-Release steps successfully, but no direct certificate comparison with the user's installed 0.6.0 APK was completed. Signing identity compatibility remains to be verified; do not claim it is identical without certificate evidence.
-- **Device status:** Android rejected the 0.3.1 experimental APK with “Como o pacote parece ser inválido, o app não foi instalado.” Do not infer the exact rejection cause solely from that generic message.
+- **User-confirmed latest installed version:** NEXORA **0.6.1**, `versionCode = 18`.
+- **Source commit associated with the installed build:** `e21d0dcd95d20691331b5096a440b6eed69b7cbc` on `fix/final-fantasy-framebuffer-0.6.1` (PR #47, draft).
+- **Evidence:** user installed 0.6.1 and reported the app works, but Final Fantasy I & II still has the exact same graphical corruption.
+- **Signing certificate SHA-256:** `c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc`; the 0.6.1 candidate was independently checked against the user-provided 0.6.0 APK certificate.
+- **Next update rule:** candidate must retain the complete 0.6.1 feature set and use `versionCode >= 19`.
+- **Launcher icon:** the 0.6.1 candidate inherits the adaptive cat mascot resources and manifest references from the 0.6.0 beta.
+- **Rejected historical build:** 0.3.1 / code 4 is obsolete and must never be used as a baseline.
+- **Current device result:** synchronization-only 0.6.1 did not fix Final Fantasy graphics. Do not call PR #47 a successful game fix; it remains draft.
 
 ---
 
 
-## Latest worklog — 0.6.1 framebuffer candidate build completed
+
+
+## Latest worklog — Final Fantasy HLE BIOS A/B diagnostic candidate 0.6.2
+
+- **Timestamp:** 2026-12-06 20:04 America/Sao_Paulo (UTC−3).
+- **Stage:** user-requested installable diagnostic build after 0.6.1 failed to change the exact Final Fantasy I & II graphics symptom.
+- **Baseline read before build:** user-confirmed installed 0.6.1 / versionCode 18, source commit `e21d0dcd95d20691331b5096a440b6eed69b7cbc`; certificate SHA-256 `c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc`.
+- **Branch:** `test/ff1-2-hle-bios-0.6.2`, created from PR #47 head `28528730694c509ef8b46f4384adb7b546135b0a` (includes the 0.6.1 framebuffer synchronization change and all existing beta features).
+- **Candidate:** NEXORA 0.6.2 / `versionCode = 19`; `applicationId = com.nexora.app`; ABIs `arm64-v8a`, `x86_64`.
+- **Single experimental change:** enable the mGBA BIOS boot path (`useBios=true`, `skipBios=false`) to test the built-in HLE BIOS path when no external BIOS file is supplied. This is an A/B diagnostic hypothesis, not a proven fix. No pixel conversion, renderer, stride, controls, saves, library or UI changes.
+- **Preservation:** no ROM, battery-save or Save State files are modified. Keep the installed app and update in place.
+- **PR:** pending creation against `beta/0.6.0`; do not merge.
+- **CI/artifact/signing/device result:** pending; after CI, verify version metadata, mascot icon, ABIs and certificate against the fingerprint above. Physical test pending.
+
+## Previous worklog — 0.6.1 framebuffer candidate build completed
 
 - **Timestamp:** 2026-12-06 19:49 America/Sao_Paulo (UTC−3).
 - **Branch / source commit:** `fix/final-fantasy-framebuffer-0.6.1` / `e21d0dcd95d20691331b5096a440b6eed69b7cbc`.
