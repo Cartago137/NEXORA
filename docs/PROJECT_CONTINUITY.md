@@ -9,9 +9,9 @@
 - **Changes:** `GameArtwork.kt` uses strict alias matching rather than substring matching, rejects non-USA filenames, corrects filenames against the Libretro GBA Named_Boxarts tree, and prefetches the USA artwork catalog to app-private cache on first Home visit so downloaded covers remain available offline. The catalog intentionally omits Japan/Europe-only titles and entries with no verified USA box art; those keep the NEXORA placeholder.
 - **Portrait layout:** added saved per-orientation X/Y offsets for the game display. In Controls > layout editor, drag the preview to reposition it and use a two-finger pinch to resize; “Centralizar tela” resets position and scale. The live portrait player uses the saved offsets. Existing five independent Save State slots and legacy slot-1 migration are preserved.
 - **USA source verification:** filenames were checked against the Libretro thumbnails repository tree for Nintendo Game Boy Advance. This verifies archive filenames only; it does not certify commercial copyright ownership or artwork licensing.
-- **Validation before commit:** source transformations checked for all required anchors; fresh Gradle/CI/device validation is pending.
+- **CI validation:** GitHub Actions run #741 completed successfully on commit `c9c5bc4dfc79074625b0a4e51e9e933fcd6d5be0`; JVM tests, debug APK and signed release APK all succeeded. This is automated build validation, not a physical-device test.
 - **Baseline before this change:** branch head `f51be18a9b7ac9a9fb4eaa8791f512a30c42979e`; CI run #739 passed JVM tests and produced debug/release APK artifacts for that earlier source.
-- **Outstanding:** run fresh CI on the new commit; inspect artifacts; Motorola G54 test of five-slot save/load round-trip, app-restart persistence, portrait screen drag/resize persistence, USA artwork matching, first-run prefetch and offline use. A green CI is not physical-device validation.
+- **Outstanding:** bump Android package version to 0.6.0 (versionCode 17), rerun CI, inspect the final APK; Motorola G54 test of five-slot save/load round-trip, app-restart persistence, portrait screen drag/resize persistence, USA artwork matching, first-run prefetch and offline use. A green CI is not physical-device validation.
 - **Safety:** PR #44 remains draft; `main` untouched; no public release.
 
 ---
