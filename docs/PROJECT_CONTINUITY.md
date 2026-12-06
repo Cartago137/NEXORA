@@ -1,0 +1,238 @@
+# NEXORA — Project Continuity and Engineering State
+
+## MANDATORY RELEASE / APK BUILD GATE — READ BEFORE EVERY NEW COMPILATION
+
+- **Continuity update:** 2026-12-06 19:13:14 America/Sao_Paulo (UTC−3); committed as `0d54738896633fe1440c1d212d72e8bb860a484b` on `beta/0.6.0`.
+
+**This section is authoritative for version selection. A new chat, summary, branch, or old CI artifact must never override the latest verified user-used build recorded here.**
+
+Before starting any APK compilation intended for the user:
+
+1. Read this file first, including this gate and the latest worklog.
+2. Inspect the repository branches and open PRs; identify the active candidate branch and its exact HEAD commit. Do not assume `main` is the latest product version.
+3. Inspect the latest user-provided / user-confirmed APK and the latest successful signed Release artifact. Cross-check `versionName`, `versionCode`, `applicationId`, supported ABIs, signing certificate identity (when accessible), artifact/run ID and source commit.
+4. The **minimum baseline** is the latest version the user confirms they installed or used. A build with a lower `versionCode`, older feature set, or unrelated branch is forbidden as an update candidate.
+5. Before compiling, set a strictly higher `versionCode` and an appropriate `versionName` on the selected active candidate branch. Never reset or copy version numbers from `main` without proving it is the current user-used baseline.
+6. After compiling, verify the workflow used the intended branch and commit, tests/build/signing/upload all succeeded, and the produced APK metadata matches the planned package/version/ABIs. Inspect the artifact itself when possible; a green CI alone is insufficient.
+7. Update this document immediately after every new build with timestamp (America/Sao_Paulo, UTC−3), branch, source commit, versionName/versionCode, Actions run ID/result, artifact ID/hash, signing verification status, and device-test status.
+8. Do not deliver a Debug APK when the user needs an update-installable Release APK. Do not tell the user to uninstall their existing app to work around a rejected update; preserve app data and saves.
+9. If the latest installed APK, version metadata, source branch, or signing identity cannot be verified, stop before creating a release build and resolve the uncertainty first.
+
+### Current confirmed installation baseline — user supplied 2026-12-06
+
+- **User-confirmed latest version:** NEXORA **0.6.0**, `versionCode = 17`.
+- **Source commit associated with that version:** `1549a153b8e29743ff1516543828a4f8ff7799bb`.
+- **Branch:** `beta/0.6.0`; draft PR #44; not merged.
+- **Evidence:** user supplied the prior Release artifact ZIP in this conversation; the corresponding commit changes `app/build.gradle.kts` from 0.5.2 / code 16 to 0.6.0 / code 17.
+- **Important correction:** an experimental APK 0.3.1 / code 4 was mistakenly built from `fix/video-frame-synchronization` and was rejected by the user's Android device as an invalid package. It is **not** a valid baseline or update candidate. Do not repeat that branch/version selection.
+- **Next build rule:** any candidate intended to update this installation must be based on the 0.6.0 beta line (or a demonstrably newer user-confirmed line), retain its existing features, and use `versionCode >= 18` (strictly greater than 17).
+- **Icon audit:** the 0.3.1 experimental branch lacked launcher icon resources and manifest icon declarations. Before the next release build, inspect the 0.6.0 beta's icon resources/manifest and preserve its cat mascot icon.
+- **Signing:** the 0.3.1 workflow ran the persistent-key preparation and signed-Release steps successfully, but no direct certificate comparison with the user's installed 0.6.0 APK was completed. Signing identity compatibility remains to be verified; do not claim it is identical without certificate evidence.
+- **Device status:** Android rejected the 0.3.1 experimental APK with “Como o pacote parece ser inválido, o app não foi instalado.” Do not infer the exact rejection cause solely from that generic message.
+
+---
+
+
+## Latest worklog — USA-only artwork matching and portrait screen adjustment
+
+- **Timestamp:** 2026-12-06T07:14:11 America/Sao_Paulo (UTC−3).
+- **Stage:** Beta 0.6.0 — correct the GBA artwork catalog to use verified USA-region archive filenames only; make the portrait game display draggable and pinch-resizable with saved per-orientation offsets.
+- **Repository / branch:** `Cartago137/NEXORA` / `beta/0.6.0`.
+- **PR:** #44 (draft; not merged).
+- **Changes:** `GameArtwork.kt` uses strict alias matching rather than substring matching, rejects non-USA filenames, corrects filenames against the Libretro GBA Named_Boxarts tree, and prefetches the USA artwork catalog to app-private cache on first Home visit so downloaded covers remain available offline. The catalog intentionally omits Japan/Europe-only titles and entries with no verified USA box art; those keep the NEXORA placeholder.
+- **Portrait layout:** added saved per-orientation X/Y offsets for the game display. In Controls > layout editor, drag the preview to reposition it and use a two-finger pinch to resize; “Centralizar tela” resets position and scale. The live portrait player uses the saved offsets. Existing five independent Save State slots and legacy slot-1 migration are preserved.
+- **USA source verification:** filenames were checked against the Libretro thumbnails repository tree for Nintendo Game Boy Advance. This verifies archive filenames only; it does not certify commercial copyright ownership or artwork licensing.
+- **CI validation:** GitHub Actions run #741 completed successfully on commit `c9c5bc4dfc79074625b0a4e51e9e933fcd6d5be0`; JVM tests, debug APK and signed release APK all succeeded. This is automated build validation, not a physical-device test.
+- **Baseline before this change:** branch head `f51be18a9b7ac9a9fb4eaa8791f512a30c42979e`; CI run #739 passed JVM tests and produced debug/release APK artifacts for that earlier source.
+- **Outstanding:** bump Android package version to 0.6.0 (versionCode 17), rerun CI, inspect the final APK; Motorola G54 test of five-slot save/load round-trip, app-restart persistence, portrait screen drag/resize persistence, USA artwork matching, first-run prefetch and offline use. A green CI is not physical-device validation.
+- **Safety:** PR #44 remains draft; `main` untouched; no public release.
+
+---
+
+## Latest worklog — Five Save State slots
+
+- **Timestamp:** 2026-12-06 06:54:20 America/Sao_Paulo (UTC−3).
+- **Stage:** Save State usability correction, based on first user device feedback.
+- **Repository / branch:** `Cartago137/NEXORA` / `beta/0.6.0`.
+- **PR:** #44 (draft; not merged).
+- **User test feedback:** on the user's device, Save State successfully saves and loads, but the UI only exposes one state slot. Link Cable could not be tested; status remains **untested**, not failed.
+- **Change commits:** `7ec354a0e563de20fbcf920200a47610034654b3` added five independent per-game files (`slot1` through `slot5`) and a five-row Save/Load interface; `912964a8300c558ef299b9648f217ff3bf3a55e5` adds automatic migration of the previous single save-state file into slot 1 when slot 1 is empty. Empty slots cannot be loaded. Saving/loading remains disabled while Link Cable is connected.
+- **Compatibility:** the previous single-slot state is preserved and copied into slot 1 on first launch after updating; the original file is left untouched.
+- **Validation:** source changes committed. CI and APK build pending; no claim of compile success for this change yet. User device test after a fresh APK is pending.
+- **Visual scope:** no gameplay layout or other screen design changes in this commit.
+- **Safety:** PR #44 remains draft; `main` untouched; no public release.
+
+---
+
+## Latest worklog — Restore the previously approved gameplay layout
+
+- **Timestamp:** 2026-12-06 06:52:49 America/Sao_Paulo (UTC−3).
+- **Stage:** UI rollback — restore the portrait gameplay layout that preceded the 2026-11-30 clamshell redesign.
+- **Repository / branch:** `Cartago137/NEXORA` / `beta/0.6.0`.
+- **PR:** #44 (draft; no merge).
+- **Reference source:** commit `22164e7cb69fe4521f0bed516f1fdf3c9409dc3e`, immediately before commit `ec9c3a1b45a8dfa8c898b5d3cbf782dba17e520f` introduced the clamshell portrait UI.
+- **Change commit:** `bce44b2c4f587067d39ce66b94e883c93d254b68` — restored the simple portrait composition: game frame centered in the available upper area and the established `GbaPortraitControlDeck` below it; removed the clamshell body, hinge/speaker decoration, integrated turbo button, and now-irrelevant shell-color picker.
+- **Preserved:** current gameplay/session logic, GBA/GB/GBC detection, shoulder-button visibility rules, configurable touch controls, function menu (Save/Load State, speed, Link Cable, exit), screen aspect-ratio handling, and landscape layout. No emulator/native code was changed.
+- **Validation:** source change committed; fresh Android CI and physical Motorola G54 validation are pending. Do not describe the new APK as tested until the fresh run succeeds and device checks are completed.
+- **User preference recorded:** the user rejected the purple GBA SP clamshell gameplay screen shown on 2026-12-06 and explicitly requested return to the last approved layout. Do not redesign the gameplay appearance again unless explicitly requested.
+- **Safety:** PR #44 remains draft; `main` remains untouched; no release or publication.
+
+---
+
+Last updated: 2026-12-06 06:40:22 America/Sao_Paulo (UTC−3)
+
+## Latest worklog — Beta 0.6.0 preparation
+
+- **Timestamp:** 2026-12-06 06:40:22 America/Sao_Paulo (UTC−3).
+- **Stage:** Phase 1 — establish an isolated beta preparation line and audit the 0.5.2 candidate.
+- **Repository:** `Cartago137/NEXORA`.
+- **Branch created:** `beta/0.6.0`.
+- **Starting commit:** `56645702e9c01c360c248a3a09ad81f0951cb6cd` (head of draft PR #37, based on unified PR #33).
+- **Commits made on beta branch:**
+  - `fc5df1a9b202955651beb5c49027fd26bf30b6af` — restore visible/touchable L/R shoulder controls in portrait GBA shell; hide them for GB/GBC.
+  - `e76142e35115653e1fdcc184cf41c4b59934a40e` — enable Android build workflow for pushes and pull requests targeting `beta/0.6.0`.
+  - `53d7af58035d0a756de1f24822dce4de953ed36d` — refresh README status from stale 0.4.1 to 0.5.2 candidate / 0.6.0 beta preparation.
+- **Baseline CI:** PR #37 candidate commit `56645702e9c01c360c248a3a09ad81f0951cb6cd`, workflow run #713 / ID `46395794715`, conclusion **success**. JVM test step, Debug APK and signed Release APK steps succeeded; artifacts were uploaded. This CI predates the new beta-branch changes.
+- **Current validation:** a fresh CI run for the beta branch is **pending**. Motorola G54 physical acceptance is **pending**.
+- **Known candidate regression addressed in source:** portrait GBA SP shell had omitted L/R controls even though the previous portrait deck supported them. The beta branch restores the two shoulder controls and keeps them GBA-only. This change is not yet validated on-device.
+- **Documentation correction:** README had incorrectly called 0.4.1 the current milestone; it now identifies 0.5.2 as the integrated candidate and 0.6.0 as the beta being prepared.
+- **Workflow correction:** the Android Actions workflow did not trigger for the new beta branch; its push and pull-request filters now include `beta/0.6.0`.
+- **Pending:** run CI on the latest beta head; inspect build/test output and APK artifacts; review Save State/Load State, GB/GBC/GBA gameplay, screen scaling, audio, controls, rotation and app persistence on Motorola G54; resolve licensing/README details; prepare tester feedback channel.
+- **Not included in Beta acceptance yet:** Pokémon Link Cable remains experimental until validated with two physical Android devices and a real game trade.
+- **Safety:** no PR was merged; `main` remains untouched. No public release has been created.
+
+---
+
+
+Last updated: 2026-11-30 (portrait clamshell gameplay update prepared; CI/device validation pending)
+
+This is the durable engineering handoff for the Android NEXORA app. Update it after every meaningful implementation, test, or decision. Do not rely on chat history alone.
+
+## Product identity and scope
+
+- Product: NEXORA Android handheld emulator.
+- First-release systems: Game Boy Advance (GBA), Game Boy (GB), and Game Boy Color (GBC).
+- UI: Kotlin + Jetpack Compose; native emulation: C/C++ + JNI + mGBA.
+- mGBA pinned commit: `26b7884bc25a5933960f3cdcd98bac1ae14d42e2`.
+- Languages: Portuguese, English and Spanish.
+- Visual identity: NEXORA dark-purple premium gamer UI, original user-drawn cat mascot, restrained pink/violet accents.
+- Never merge to `main`, publish a production release, or replace the user's accepted baseline without explicit approval.
+- Build success is not physical-device validation.
+
+## Source-control baseline
+
+- Repository: `Cartago137/NEXORA`
+- Current unified branch: `feature/nexora-unified-next-release`
+- Current draft PR: [#33 — Unify NEXORA Link Cable, gameplay tools and latest interface](https://github.com/Cartago137/NEXORA/pull/33)
+- App source release commit: `f9659941cb297757e26e35b2349533f0957a8606`.
+- Android app version is `0.4.0` (`versionCode = 4`). Release notes: `docs/RELEASE_NOTES_0.4.0.md`.
+- Previous complete green CI: run #475 / `43941142412`, version 0.3.0 (historical only).
+- Final NEXORA 0.4.0 CI: run #519 / `43944029339`, source commit `f9659941cb297757e26e35b2349533f0957a8606`; status `success`. All 17 JVM tests passed, debug APK assembled, persistent release signing key prepared, and signed release APK assembled/uploaded.
+- Final 0.4.0 debug artifact: `14264167074`.
+- Final 0.4.0 signed release artifact: `14265325988`.
+- Release artifact ZIP SHA-256: `c01e37c0ee8fde33571adc358ff7976a77e2480fe6f25b38094745556ae21efb`.
+- Extracted signed APK SHA-256: `7258c7f33ea12485bedd9589a65ea107c9816f5d309155fde4001f8ed9072fb7`.
+- APK contains `arm64-v8a` and `x86_64` native libraries and exports the expected JNI methods for frame rendering, active console dimensions/platform, Link attach and Save State/Load State.
+- Historical feature branches and draft PRs are preserved for traceability: Link protocol/SIO (#22–#24), Library (#29), speed/D-pad (#30), and GB/GBC (#20). The unified PR #33 carries the combined work.
+- Temporary conflict-check PR #32 was closed; it was not merged.
+- No PR is to be merged without explicit user approval.
+
+## Implemented in the unified branch (source integrated; physical validation still pending)
+
+### Console support and video
+- mGBA is configured with `M_CORE_GBA=ON` and `M_CORE_GB=ON`.
+- `mCoreIsCompatible` detects GBA versus the shared GB/GBC core from the cartridge header; file extensions are not trusted for actual core selection.
+- Native framebuffer uses a 256x224 maximum backing buffer and packs the active dimensions into Kotlin's IntArray.
+- JNI exposes active width, height and platform.
+- Player preserves native aspect ratio: GBA normally 240x160 (3:2); GB/GBC normally 160x144 (10:9).
+- GB/GBC player hides GBA-only L/R shoulder controls and disables the GBA Link Cable action.
+- ROM import accepts `.gb` and `.gbc` in addition to existing GBA formats.
+- Library has All/GBA/GB/GBC filters and compact system labels. The filter currently classifies by filename extension; actual emulation selection uses the ROM header. Persisting detected platform metadata is future work.
+
+### Home, Library and navigation
+- Library folders, search, unfiled filter, favorites, pinned games/folders, multi-select, bulk move and safe folder deletion.
+- Removing a game from the Library keeps the original file unless the user separately confirms deletion.
+- Pinned games/folders remain at the top.
+- Mascot appears in launcher/adaptive icon, splash and in-app header.
+- Selected game cover art preserves full aspect ratio with `ContentScale.Fit`; no NEXORA overlays or watermarks are placed on cover artwork.
+- Portrait uses the established bottom navigation.
+- Landscape now uses a vertical navigation rail on the RIGHT edge; the content remains to its left. The Activity handles orientation/screen-size configuration changes so current Compose state and native session are not discarded during rotation.
+
+### Player controls and gameplay function menu
+- Runtime emulation speed: 1.0x, 1.5x, 2.0x and 3.0x; default resets to 1.0x for each new game session.
+- Frame pacing and Android AudioTrack playback rate are adjusted together.
+- D-pad is one continuous gesture surface: finger can drag between directions and diagonals without lifting; only D-pad bits change, preserving held A/B/L/R/START/SELECT.
+- One hamburger button opens the compact localized `NEXORA — MENU DE FUNÇÕES` overlay.
+- Menu actions: Save State, Load State, speed selector, Link Cable / Pokémon trade, and Exit game.
+- Opening the menu pauses frame/audio processing; closing resumes the game. Android Back remains a separate action.
+- Save/Load closes the menu after the operation and reports the result.
+
+### Portrait clamshell gameplay update — 2026-11-30
+- Replaced the simple portrait control deck with a GBA SP-inspired clamshell composition: upper black display bezel, hinge seam, speaker details, lower D-pad/action-button deck, MENU/SELECT/START and TURBO.
+- Portrait shell is opaque, so a selected wallpaper can no longer show through the body/control area. The wallpaper remains behind the shell/outside its edges.
+- Shell base color is user-selectable in Settings > Appearance (green, purple, graphite, silver, red, blue). Highlight and shadow tones are derived from the selected base color; the choice is shared between portrait/landscape profiles.
+- TURBO toggles between 1.0x and 3.0x. The standard in-game function menu still provides 1.0x/1.5x/2.0x/3.0x.
+- GameFrame continues to fit the active native aspect ratio instead of stretching GB/GBC frames to GBA dimensions. The display bezel clips zoomed content to its screen area.
+- This update is prepared on `integration/save-state-audio-unified`, layered on the unified development PR #33 through PR #37. It does not change `main`.
+- Validation still required: GitHub Actions build/JVM tests, then Motorola G54 checks with Pokémon Yellow, Pokémon Red, and a GBA title. Confirm each image is centered, fully visible, correctly scaled, and never leaks wallpaper into the shell. CI success alone is not physical-device validation.
+
+### Save States
+- JNI calls mGBA `mCoreSaveStateNamed` / `mCoreLoadStateNamed` with `SAVESTATE_ALL`.
+- Files live in app-private `filesDir/save_states` and use a SHA-256 identifier derived from the imported ROM URI.
+- Save writes to a temporary file and atomically replaces the previous state only after successful serialization.
+- Native Save/Load refuses while the remote SIO driver is still attached; UI disables the actions during a Link session or teardown.
+- Source implementation is integrated. Still required: save → advance → load round-trip; missing/corrupt file behavior; app restart persistence; test on both GBA and GB-family ROMs.
+
+### Pokémon Link Cable
+- NXLP v1 bounded binary protocol, incremental TCP decoder and local Wi-Fi TCP host/join on port 38271.
+- Four-digit room code, session handshake, player roles, game code and ROM CRC32 identity validation. Both devices must use the exact same ROM/revision.
+- JNI queues connect the transport to a custom mGBA GBA MULTI 16-bit SIO driver: P0 host, P1 joiner.
+- Link room is accessible from the in-game function menu.
+- Native SIO callback never performs socket I/O and no longer blocks on a condition variable. P0 polls the bounded result slot every 2048 GBA cycles with a 4-second timeout.
+- P1 fails a pending transfer if the peer disconnects rather than reporting false success.
+- Kotlin transport has bounded handshake reads, cancellable host acceptance, tracked pending connect jobs, serialized teardown/reconnect, and Ping/Pong heartbeat with a 10-second response deadline.
+- JVM tests cover protocol framing/validation, host/join, incompatible game/ROM rejection, cancellation while hosting, and serial transfer/result transport.
+- Important limitation: the direct remote SIO implementation is not proven deterministic distributed lockstep. While SIOCNT is BUSY, a local core may continue advancing until the remote result arrives. A successful build or TCP test does not prove Pokémon trade correctness.
+
+## Required validation and known blockers
+
+The user currently does not have a second phone available. Do not claim an actual Pokémon trade was physically validated.
+
+### Automated
+- Run `:app:testDebugUnitTest`.
+- Build debug and release APKs; inspect complete Actions logs and artifacts.
+- Verify both configured native ABIs and JNI exports.
+- Re-run CI after all current Link hardening commits; run #475 predates those changes.
+- Review test output and fix every failure, then repeat.
+
+### Motorola G54 (Android 15)
+- GBA, GB and GBC ROM loading, frame dimensions/aspect ratio, audio, controls and native battery saves.
+- Speed switching 1.0x/1.5x/2.0x/3.0x and audio latency.
+- D-pad directional transitions, diagonals, release/cancel and simultaneous buttons.
+- Save State/Load State round-trip, corrupt/missing state and app restart.
+- Portrait/landscape Home, Library, Settings, right rail, scroll position and game continuity.
+- Library filters, folders, pin/favorite, multi-select and safe deletion.
+- Mascot icon, splash and artwork caching.
+
+### Two-device Pokémon acceptance
+- Two Android devices on the same Wi-Fi, same NEXORA build, same exact Pokémon FireRed ROM/revision.
+- Host/join; enter Cable Club on both devices; complete and confirm an actual Pokémon trade.
+- Verify both games' battery saves, repeat a second trade, test disconnect during transfer and reconnect.
+- If transfer timing or game state diverges, replace the direct asynchronous event approach with a stricter distributed SIO/lockstep design before calling the feature ready.
+
+## Handoff protocol
+
+1. Inspect current PR, branch and Actions before editing.
+2. Work in focused stages; after each stage inspect diffs, run relevant tests, fix issues and repeat.
+3. Commit all source and documentation changes to the unified feature branch.
+4. Record exact commit, CI run, artifacts, tests and remaining physical checks here.
+5. Keep PR #33 draft until acceptance criteria are met. Never merge without explicit approval.
+6. Clearly distinguish the Android NEXORA app from the separate NEXORA AI Control Center.
+
+## Next engineering steps
+
+1. Keep the 0.4.0 signed APK and source commit aligned; do not replace it with a different build without updating release notes.
+2. Continue reviewing native SIO transfer ordering, BUSY/READY, IRQ, player role and disconnect behavior; add native tests where feasible.
+3. Validate Save State round-trip and GB/GBC emulation on physical hardware when available.
+4. Complete the Motorola G54 regression checklist (speed, audio, D-pad, Library, orientation, mascot and artwork).
+5. Complete two-device FireRed Cable Club trade acceptance before describing Pokémon exchange as fully ready.
