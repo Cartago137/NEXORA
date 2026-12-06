@@ -2,6 +2,8 @@
 
 ## MANDATORY RELEASE / APK BUILD GATE — READ BEFORE EVERY NEW COMPILATION
 
+- **Continuity update:** 2026-12-06 19:13:14 America/Sao_Paulo (UTC−3); committed as `0d54738896633fe1440c1d212d72e8bb860a484b` on `beta/0.6.0`.
+
 **This section is authoritative for version selection. A new chat, summary, branch, or old CI artifact must never override the latest verified user-used build recorded here.**
 
 Before starting any APK compilation intended for the user:
