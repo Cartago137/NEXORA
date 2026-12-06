@@ -1,17 +1,17 @@
 # NEXORA — Project Continuity and Engineering State
 
-## Latest worklog — Expand GBA game-cover catalog
+## Latest worklog — USA-only artwork matching and portrait screen adjustment
 
-- **Timestamp:** 2026-12-06 07:01:00 America/Sao_Paulo (UTC−3).
-- **Stage:** Beta 0.6.0 — expand automatic library artwork for the user's 100 requested GBA titles, plus a few additional classics.
+- **Timestamp:** 2026-12-06T07:14:11 America/Sao_Paulo (UTC−3).
+- **Stage:** Beta 0.6.0 — correct the GBA artwork catalog to use verified USA-region archive filenames only; make the portrait game display draggable and pinch-resizable with saved per-orientation offsets.
 - **Repository / branch:** `Cartago137/NEXORA` / `beta/0.6.0`.
 - **PR:** #44 (draft; not merged).
-- **Implementation commit:** `0173a06e545bf8d82184c21c2cf7d07fdc462073` — expanded `GameArtworkCatalog` in `app/src/main/java/com/nexora/app/GameArtwork.kt`; aliases map ROM filenames/title variants to per-game Libretro/No-Intro box-art filenames. Images are fetched on demand, cached in app-private storage, displayed with `ContentScale.Fit`, and fall back to the existing NEXORA placeholder if unavailable. No ROMs or image binaries are bundled.
-- **Catalog scope:** requested GBA list (100 entries) plus selected additional classics. Existing game library and layout were not redesigned. Artwork matching is based on ROM display filename and aliases; regional/revision filename differences may require follow-up aliases.
-- **Source:** Libretro thumbnail archive, GBA `Named_Boxarts` path convention. Remote individual image URLs have not yet been exhaustively verified; CI and device/network validation are pending.
-- **Validation:** source committed. No successful workflow run has yet been confirmed for this catalog commit. Verify that build workflow triggers on `beta/0.6.0`, then inspect debug/release APK artifacts. Physical Motorola G54 validation of cover matches, cache persistence and offline fallback remains pending.
-- **Version:** Gradle metadata still reads `0.5.2` / `versionCode 16`; do not label this APK 0.6.0 until the candidate build is green and the version bump is deliberately committed.
-- **Preserved user decisions:** keep the restored pre-clamshell gameplay layout; do not redesign it without explicit request. Five Save State slots are implemented in source; user previously confirmed the former single Save State worked, but the five-slot update still needs device testing. Link Cable remains untested on two devices.
+- **Changes:** `GameArtwork.kt` uses strict alias matching rather than substring matching, rejects non-USA filenames, corrects filenames against the Libretro GBA Named_Boxarts tree, and prefetches the USA artwork catalog to app-private cache on first Home visit so downloaded covers remain available offline. The catalog intentionally omits Japan/Europe-only titles and entries with no verified USA box art; those keep the NEXORA placeholder.
+- **Portrait layout:** added saved per-orientation X/Y offsets for the game display. In Controls > layout editor, drag the preview to reposition it and use a two-finger pinch to resize; “Centralizar tela” resets position and scale. The live portrait player uses the saved offsets. Existing five independent Save State slots and legacy slot-1 migration are preserved.
+- **USA source verification:** filenames were checked against the Libretro thumbnails repository tree for Nintendo Game Boy Advance. This verifies archive filenames only; it does not certify commercial copyright ownership or artwork licensing.
+- **Validation before commit:** source transformations checked for all required anchors; fresh Gradle/CI/device validation is pending.
+- **Baseline before this change:** branch head `f51be18a9b7ac9a9fb4eaa8791f512a30c42979e`; CI run #739 passed JVM tests and produced debug/release APK artifacts for that earlier source.
+- **Outstanding:** run fresh CI on the new commit; inspect artifacts; Motorola G54 test of five-slot save/load round-trip, app-restart persistence, portrait screen drag/resize persistence, USA artwork matching, first-run prefetch and offline use. A green CI is not physical-device validation.
 - **Safety:** PR #44 remains draft; `main` untouched; no public release.
 
 ---

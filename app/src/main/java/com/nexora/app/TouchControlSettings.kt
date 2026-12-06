@@ -10,6 +10,8 @@ data class TouchControlSettings(
     val systemButtonSizeDp: Int = 48,
     val opacityPercent: Int = 100,
     val gameScreenScalePercent: Int = 100,
+    val gameScreenOffsetXDp: Int = 0,
+    val gameScreenOffsetYDp: Int = 0,
     val controlsOnGameScreen: Boolean = false,
     val clipOverlayControls: Boolean = false,
     val dpadOffsetXDp: Int = 0,
@@ -69,6 +71,8 @@ object TouchControlSettingsStore {
             systemButtonSizeDp = p.getInt("system_size", 48).coerceIn(28, 96),
             opacityPercent = p.getInt("opacity", 100).coerceIn(0, 100),
             gameScreenScalePercent = p.getInt("game_screen_scale", 100).coerceIn(60, 120),
+            gameScreenOffsetXDp = p.getInt("game_screen_x", 0).coerceIn(-180, 180),
+            gameScreenOffsetYDp = p.getInt("game_screen_y", 0).coerceIn(-180, 180),
             controlsOnGameScreen = p.getBoolean("controls_on_game_screen", false),
             clipOverlayControls = p.getBoolean("clip_overlay_controls", false),
             dpadOffsetXDp = p.getInt("dpad_x", 0).coerceIn(-180, 180),
@@ -101,6 +105,8 @@ object TouchControlSettingsStore {
             .putInt("system_size", s.systemButtonSizeDp.coerceIn(28, 96))
             .putInt("opacity", s.opacityPercent.coerceIn(0, 100))
             .putInt("game_screen_scale", s.gameScreenScalePercent.coerceIn(60, 120))
+            .putInt("game_screen_x", s.gameScreenOffsetXDp.coerceIn(-180, 180))
+            .putInt("game_screen_y", s.gameScreenOffsetYDp.coerceIn(-180, 180))
             .putBoolean("controls_on_game_screen", s.controlsOnGameScreen)
             .putBoolean("clip_overlay_controls", s.clipOverlayControls)
             .putLong("shell_color", s.shellColorArgb)

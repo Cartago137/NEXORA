@@ -1399,7 +1399,15 @@ private fun PlayerScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    GameFrame(frameError, frameReady, frameVersion, frameImage, videoAspectRatio, controlSettings.gameScreenScalePercent)
+                    Box(
+                        modifier = Modifier.fillMaxSize().offset(
+                            x = controlSettings.gameScreenOffsetXDp.dp,
+                            y = controlSettings.gameScreenOffsetYDp.dp
+                        ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        GameFrame(frameError, frameReady, frameVersion, frameImage, videoAspectRatio, controlSettings.gameScreenScalePercent)
+                    }
                 }
                 GbaPortraitControlDeck(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
@@ -1978,6 +1986,8 @@ private fun GbaPortraitControlDeck(
 
 @Composable
 private fun HomeScreen(onImportGame: () -> Unit, onOpenLibrary: () -> Unit) {
+    val artworkContext = LocalContext.current
+    LaunchedEffect(Unit) { GameArtworkCatalog.prefetchAll(artworkContext) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -2612,6 +2622,8 @@ private fun TouchLayoutEditorScreen(
     }
     val latestBackground by rememberUpdatedState(backgroundSettings)
     val latestBackgroundChange by rememberUpdatedState(onBackgroundSettingsChange)
+    val latestTouchSettings by rememberUpdatedState(settings)
+    val latestTouchSettingsChange by rememberUpdatedState(onSettingsChange)
 
     val transform: (String, Float, Float, Float) -> Unit = { name, dx, dy, scale ->
         val x = dx.roundToInt()
@@ -2696,7 +2708,26 @@ private fun TouchLayoutEditorScreen(
             Column(Modifier.fillMaxSize().padding(horizontal=10.dp, vertical=8.dp),verticalArrangement=Arrangement.SpaceBetween,horizontalAlignment=Alignment.CenterHorizontally) {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
                     val fittedWidth = minOf(maxWidth, maxHeight * 1.5f) * (settings.gameScreenScalePercent.coerceIn(60,120)/100f)
-                    Box(Modifier.width(fittedWidth).aspectRatio(1.5f).background(Color.Black))
+                    Box(
+                        Modifier.width(fittedWidth).aspectRatio(1.5f)
+                            .offset(x = settings.gameScreenOffsetXDp.dp, y = settings.gameScreenOffsetYDp.dp)
+                            .background(Color.Black)
+                            .pointerInput(isLandscape) {
+                                detectTapGestures(onTap = { selected = "Tela" })
+                            }
+                            .pointerInput(isLandscape) {
+                                detectTransformGestures { _, pan, zoom, _ ->
+                                    val current = latestTouchSettings
+                                    latestTouchSettingsChange(current.copy(
+                                        gameScreenScalePercent = (current.gameScreenScalePercent * zoom).roundToInt().coerceIn(60, 120),
+                                        gameScreenOffsetXDp = (current.gameScreenOffsetXDp + pan.x / density).roundToInt().coerceIn(-180, 180),
+                                        gameScreenOffsetYDp = (current.gameScreenOffsetYDp + pan.y / density).roundToInt().coerceIn(-180, 180)
+                                    ))
+                                    selected = "Tela"
+                                }
+                            }
+                            .then(if (selected == "Tela") Modifier.border(1.dp, NexoraPink, RoundedCornerShape(4.dp)) else Modifier)
+                    )
                 }
                 NexoraControlShell(Modifier.fillMaxWidth(), transparent = settings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)) {
                     Column(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -2740,6 +2771,10 @@ private fun TouchLayoutEditorScreen(
                 )
                 Text("${settings.gameScreenScalePercent}%", color = NexoraMuted, fontSize = 9.sp)
             }
+            TextButton(onClick = { onSettingsChange(settings.copy(gameScreenScalePercent=100, gameScreenOffsetXDp=0, gameScreenOffsetYDp=0)) }) {
+                Text("Centralizar tela", color = NexoraMuted, fontSize = 9.sp)
+            }
+            Text("Arraste a tela para mover; use dois dedos para redimensionar", color = NexoraMuted, fontSize = 9.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 TextButton(onClick = { onBackgroundSettingsChange(backgroundSettings.copy(mode=0)) }) { Text("Sem foto", color = if(backgroundSettings.mode==0) NexoraPink else NexoraMuted, fontSize = 9.sp) }
                 TextButton(onClick = { onBackgroundSettingsChange(backgroundSettings.copy(mode=1)) }) { Text("Fundo", color = if(backgroundSettings.mode==1) NexoraPink else NexoraMuted, fontSize = 9.sp) }

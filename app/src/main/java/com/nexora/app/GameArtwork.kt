@@ -1,5 +1,6 @@
 package com.nexora.app
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -53,39 +54,37 @@ internal object GameArtworkCatalog {
         cover("Pokemon - LeafGreen Version (USA, Europe).png", "Pokémon LeafGreen", "Pokemon LeafGreen", "Pokemon - LeafGreen"),
         cover("Golden Sun (USA, Europe).png", "Golden Sun"),
         cover("Golden Sun - The Lost Age (USA, Europe).png", "Golden Sun: The Lost Age", "Golden Sun The Lost Age"),
-        cover("Mario & Luigi - Superstar Saga (USA, Europe).png", "Mario & Luigi: Superstar Saga", "Mario and Luigi Superstar Saga", "Superstar Saga"),
+        cover("Mario _ Luigi - Superstar Saga (USA).png", "Mario & Luigi: Superstar Saga", "Mario and Luigi Superstar Saga", "Superstar Saga"),
         cover("Final Fantasy Tactics Advance (USA).png", "Final Fantasy Tactics Advance"),
-        cover("Fire Emblem (USA).png", "Fire Emblem: The Blazing Blade", "Fire Emblem The Blazing Blade", "Fire Emblem (The Blazing Blade)"),
-        cover("Fire Emblem - The Sacred Stones (USA).png", "Fire Emblem: The Sacred Stones", "Fire Emblem The Sacred Stones"),
-        cover("Fire Emblem - Fuuin no Tsurugi (Japan).png", "Fire Emblem: The Binding Blade", "Fire Emblem The Binding Blade"),
+        cover("Fire Emblem (USA, Australia).png", "Fire Emblem: The Blazing Blade", "Fire Emblem The Blazing Blade", "Fire Emblem (The Blazing Blade)"),
+        cover("Fire Emblem - The Sacred Stones (USA, Australia).png", "Fire Emblem: The Sacred Stones", "Fire Emblem The Sacred Stones"),
         cover("Advance Wars (USA).png", "Advance Wars"),
         cover("Advance Wars 2 - Black Hole Rising (USA).png", "Advance Wars 2: Black Hole Rising", "Advance Wars 2 Black Hole Rising"),
-        cover("Mother 3 (Japan).png", "Mother 3"),
         cover("Final Fantasy VI Advance (USA).png", "Final Fantasy VI Advance", "Final Fantasy 6 Advance"),
         cover("Final Fantasy V Advance (USA).png", "Final Fantasy V Advance", "Final Fantasy 5 Advance"),
         cover("Final Fantasy IV Advance (USA).png", "Final Fantasy IV Advance", "Final Fantasy 4 Advance"),
-        cover("Final Fantasy I & II - Dawn of Souls (USA).png", "Final Fantasy I & II: Dawn of Souls", "Final Fantasy 1 2 Dawn of Souls"),
+        cover("Final Fantasy I _ II - Dawn of Souls (USA).png", "Final Fantasy I & II: Dawn of Souls", "Final Fantasy 1 2 Dawn of Souls"),
         cover("Tactics Ogre - The Knight of Lodis (USA).png", "Tactics Ogre: The Knight of Lodis"),
         cover("Kingdom Hearts - Chain of Memories (USA).png", "Kingdom Hearts: Chain of Memories"),
-        cover("Sword of Mana (USA).png", "Sword of Mana"),
+        cover("Sword of Mana (USA, Australia).png", "Sword of Mana"),
         cover("Breath of Fire (USA).png", "Breath of Fire"),
         cover("Breath of Fire II (USA).png", "Breath of Fire II"),
         cover("Riviera - The Promised Land (USA).png", "Riviera: The Promised Land"),
-        cover("The Legend of Zelda - The Minish Cap (USA).png", "The Legend of Zelda: The Minish Cap", "Zelda Minish Cap"),
-        cover("The Legend of Zelda - A Link to the Past and Four Swords (USA).png", "The Legend of Zelda: A Link to the Past & Four Swords", "Zelda A Link to the Past Four Swords"),
+        cover("Legend of Zelda, The - The Minish Cap (USA).png", "The Legend of Zelda: The Minish Cap", "Zelda Minish Cap"),
+        cover("Legend of Zelda, The - A Link to the Past _ Four Swords (USA).png", "The Legend of Zelda: A Link to the Past & Four Swords", "Zelda A Link to the Past Four Swords"),
         cover("Metroid Fusion (USA).png", "Metroid Fusion"),
         cover("Metroid - Zero Mission (USA).png", "Metroid: Zero Mission", "Metroid Zero Mission"),
         cover("Castlevania - Aria of Sorrow (USA).png", "Castlevania: Aria of Sorrow"),
         cover("Castlevania - Circle of the Moon (USA).png", "Castlevania: Circle of the Moon"),
         cover("Castlevania - Harmony of Dissonance (USA).png", "Castlevania: Harmony of Dissonance"),
-        cover("Mega Man Zero (USA).png", "Mega Man Zero", "Megaman Zero"),
+        cover("Mega Man Zero (USA, Europe).png", "Mega Man Zero", "Megaman Zero"),
         cover("Mega Man Zero 2 (USA).png", "Mega Man Zero 2", "Megaman Zero 2"),
         cover("Mega Man Zero 3 (USA).png", "Mega Man Zero 3", "Megaman Zero 3"),
         cover("Mega Man Zero 4 (USA).png", "Mega Man Zero 4", "Megaman Zero 4"),
         cover("Mega Man Battle Network 2 (USA).png", "Mega Man Battle Network 2", "Megaman Battle Network 2"),
-        cover("Mega Man Battle Network 3 - Blue (USA).png", "Mega Man Battle Network 3", "Megaman Battle Network 3"),
+        cover("Mega Man Battle Network 3 - Blue Version (USA).png", "Mega Man Battle Network 3", "Megaman Battle Network 3"),
         cover("Mega Man Battle Network 6 - Cybeast Gregar (USA).png", "Mega Man Battle Network 6", "Megaman Battle Network 6"),
-        cover("Astro Boy - Omega Factor (USA).png", "Astro Boy: Omega Factor"),
+        cover("Astro Boy - Omega Factor (USA) (En,Ja,Fr,De,Es,It).png", "Astro Boy: Omega Factor"),
         cover("Dragon Ball - Advanced Adventure (USA).png", "Dragon Ball: Advanced Adventure"),
         cover("Gunstar Super Heroes (USA).png", "Gunstar Super Heroes"),
         cover("Boktai - The Sun Is in Your Hand (USA).png", "Boktai: The Sun Is in Your Hand"),
@@ -94,90 +93,114 @@ internal object GameArtworkCatalog {
         cover("Ninja Five-O (USA).png", "Ninja Five-0", "Ninja Five O"),
         cover("Grand Theft Auto Advance (USA).png", "Grand Theft Auto Advance", "GTA Advance"),
         cover("Max Payne (USA).png", "Max Payne"),
-        cover("Spider-Man - Mysterio's Menace (USA).png", "Spider-Man: Mysterio's Menace"),
-        cover("Star Wars - Episode III - Revenge of the Sith (USA).png", "Star Wars Episode III: Revenge of the Sith"),
-        cover("Super Mario Advance 2 - Super Mario World (USA).png", "Super Mario World: Super Mario Advance 2", "Super Mario Advance 2"),
-        cover("Yoshi's Island - Super Mario Advance 3 (USA).png", "Yoshi's Island: Super Mario Advance 3", "Super Mario Advance 3"),
+        cover("Spider-Man - Mysterio's Menace (USA, Europe).png", "Spider-Man: Mysterio's Menace"),
+        cover("Star Wars - Episode III - Revenge of the Sith (USA) (En,Fr,Es).png", "Star Wars Episode III: Revenge of the Sith"),
+        cover("Super Mario Advance 2 - Super Mario World (USA, Australia).png", "Super Mario World: Super Mario Advance 2", "Super Mario Advance 2"),
+        cover("Super Mario Advance 3 - Yoshi's Island (USA).png", "Yoshi's Island: Super Mario Advance 3", "Super Mario Advance 3"),
         cover("Super Mario Advance 4 - Super Mario Bros. 3 (USA).png", "Super Mario Bros. 3: Super Mario Advance 4", "Super Mario Advance 4"),
-        cover("Super Mario Advance (USA).png", "Super Mario Advance"),
-        cover("Wario Land 4 (USA).png", "Wario Land 4"),
+        cover("Super Mario Advance (USA, Europe).png", "Super Mario Advance"),
+        cover("Wario Land 4 (USA, Europe).png", "Wario Land 4"),
         cover("Kirby - Nightmare in Dream Land (USA).png", "Kirby: Nightmare in Dream Land"),
-        cover("Kirby & The Amazing Mirror (USA).png", "Kirby & The Amazing Mirror", "Kirby and the Amazing Mirror"),
-        cover("Sonic Advance (USA).png", "Sonic Advance"),
-        cover("Sonic Advance 2 (USA).png", "Sonic Advance 2"),
-        cover("Sonic Advance 3 (USA).png", "Sonic Advance 3"),
+        cover("Kirby _ The Amazing Mirror (USA).png", "Kirby & The Amazing Mirror", "Kirby and the Amazing Mirror"),
+        cover("Sonic Advance (USA) (En,Ja).png", "Sonic Advance"),
+        cover("Sonic Advance 2 (USA) (En,Ja,Fr,De,Es,It).png", "Sonic Advance 2"),
+        cover("Sonic Advance 3 (USA) (En,Ja,Fr,De,Es,It).png", "Sonic Advance 3"),
         cover("Donkey Kong Country (USA).png", "Donkey Kong Country"),
         cover("Donkey Kong Country 2 (USA).png", "Donkey Kong Country 2"),
         cover("Donkey Kong Country 3 (USA).png", "Donkey Kong Country 3"),
         cover("Drill Dozer (USA).png", "Drill Dozer"),
         cover("Klonoa - Empire of Dreams (USA).png", "Klonoa: Empire of Dreams"),
         cover("Klonoa 2 - Dream Champ Tournament (USA).png", "Klonoa 2: Dream Champ Tournament"),
-        cover("Rayman Advance (USA).png", "Rayman Advance"),
-        cover("Rayman 3 (USA).png", "Rayman 3"),
+        cover("Rayman Advance (USA) (En,Fr,De,Es,It).png", "Rayman Advance"),
+        cover("Rayman 3 (USA) (En,Fr,Es).png", "Rayman 3"),
         cover("Crash Bandicoot - The Huge Adventure (USA).png", "Crash Bandicoot: The Huge Adventure"),
         cover("Crash Bandicoot 2 - N-Tranced (USA).png", "Crash Bandicoot 2: N-Tranced"),
         cover("Spyro - Season of Ice (USA).png", "Spyro: Season of Ice"),
-        cover("Mega Man & Bass (USA).png", "Mega Man & Bass", "Megaman and Bass"),
-        cover("Lady Sia (USA).png", "Lady Sia"),
-        cover("Shantae - Risky Revolution (USA).png", "Shantae Advance: Risky Revolution", "Shantae Risky Revolution"),
-        cover("Disney's Aladdin (USA).png", "Disney's Aladdin", "Aladdin"),
+        cover("Mega Man _ Bass (USA).png", "Mega Man & Bass", "Megaman and Bass"),
+        cover("Lady Sia (USA) (En,Fr,De,Es,It,Nl).png", "Lady Sia"),
+        cover("Aladdin (USA) (En,Fr,De,Es).png", "Disney's Aladdin", "Aladdin"),
         cover("Mario Kart - Super Circuit (USA).png", "Mario Kart: Super Circuit"),
-        cover("F-Zero - Maximum Velocity (USA).png", "F-Zero: Maximum Velocity"),
+        cover("F-Zero - Maximum Velocity (USA, Europe).png", "F-Zero: Maximum Velocity"),
         cover("F-Zero - GP Legend (USA).png", "F-Zero GP Legend"),
         cover("Mario Golf - Advance Tour (USA).png", "Mario Golf: Advance Tour"),
-        cover("Mario Tennis - Power Tour (USA).png", "Mario Tennis: Power Tour"),
-        cover("Tony Hawk's Pro Skater 2 (USA).png", "Tony Hawk's Pro Skater 2"),
-        cover("Tony Hawk's Pro Skater 3 (USA).png", "Tony Hawk's Pro Skater 3"),
+        cover("Mario Tennis - Power Tour (USA, Australia) (En,Fr,De,Es,It).png", "Mario Tennis: Power Tour"),
+        cover("Tony Hawk's Pro Skater 2 (USA, Europe).png", "Tony Hawk's Pro Skater 2"),
+        cover("Tony Hawk's Pro Skater 3 (USA, Europe).png", "Tony Hawk's Pro Skater 3"),
         cover("Street Fighter Alpha 3 (USA).png", "Street Fighter Alpha 3"),
-        cover("Super Street Fighter II Turbo Revival (USA).png", "Super Street Fighter II Turbo Revival"),
-        cover("The King of Fighters EX2 - Howling Blood (USA).png", "The King of Fighters EX2: Howling Blood"),
+        cover("Super Street Fighter II Turbo - Revival (USA).png", "Super Street Fighter II Turbo Revival"),
+        cover("King of Fighters EX 2, The - Howling Blood (USA).png", "The King of Fighters EX2: Howling Blood"),
         cover("Tekken Advance (USA).png", "Tekken Advance"),
         cover("Dragon Ball Z - Supersonic Warriors (USA).png", "Dragon Ball Z: Supersonic Warriors"),
-        cover("Sonic Battle (USA).png", "Sonic Battle"),
-        cover("WarioWare Inc. - Mega Microgame$ (USA).png", "WarioWare, Inc.: Mega Microgame$!", "WarioWare Mega Microgames"),
+        cover("Sonic Battle (USA) (En,Ja,Fr,De,Es,It).png", "Sonic Battle"),
+        cover("WarioWare, Inc. - Mega Microgame$! (USA).png", "WarioWare, Inc.: Mega Microgame$!", "WarioWare Mega Microgames"),
         cover("WarioWare - Twisted! (USA).png", "WarioWare: Twisted!"),
-        cover("Rhythm Tengoku (Japan).png", "Rhythm Tengoku"),
         cover("Harvest Moon - Friends of Mineral Town (USA).png", "Harvest Moon: Friends of Mineral Town"),
-        cover("Pokemon Pinball - Ruby & Sapphire (USA).png", "Pokémon Pinball: Ruby & Sapphire", "Pokemon Pinball Ruby Sapphire"),
-        cover("Pokemon Mystery Dungeon - Red Rescue Team (USA).png", "Pokémon Mystery Dungeon: Red Rescue Team", "Pokemon Mystery Dungeon Red Rescue Team"),
-        cover("Mario vs. Donkey Kong (USA).png", "Mario vs. Donkey Kong"),
-        cover("Kuru Kuru Kururin (Europe).png", "Kuru Kuru Kururin"),
+        cover("Pokemon Pinball - Ruby _ Sapphire (USA).png", "Pokémon Pinball: Ruby & Sapphire", "Pokemon Pinball Ruby Sapphire"),
+        cover("Pokemon Mystery Dungeon - Red Rescue Team (USA, Australia).png", "Pokémon Mystery Dungeon: Red Rescue Team", "Pokemon Mystery Dungeon Red Rescue Team"),
+        cover("Mario vs. Donkey Kong (USA, Australia).png", "Mario vs. Donkey Kong"),
         cover("Super Puzzle Fighter II (USA).png", "Super Puzzle Fighter II"),
-        cover("Game & Watch Gallery 4 (USA).png", "Game & Watch Gallery Advance", "Game and Watch Gallery Advance", "Game & Watch Gallery 4"),
+        cover("Game _ Watch Gallery 4 (USA).png", "Game & Watch Gallery Advance", "Game and Watch Gallery Advance", "Game & Watch Gallery 4"),
         cover("Super Monkey Ball Jr. (USA).png", "Super Monkey Ball Jr."),
-        cover("Yu-Gi-Oh! Worldwide Edition - Stairway to the Destined Duel (USA).png", "Yu-Gi-Oh! Worldwide Edition: Stairway to the Destined Duel"),
+        cover("Yu-Gi-Oh! - Worldwide Edition - Stairway to the Destined Duel (USA) (En,Ja,Fr,De,Es,It).png", "Yu-Gi-Oh! Worldwide Edition: Stairway to the Destined Duel"),
         // Extra classics selected to broaden the starter catalogue.
-        cover("Pokemon Mystery Dungeon - Red Rescue Team (USA).png", "Pokémon Mystery Dungeon: Red Rescue Team"),
+        cover("Pokemon Mystery Dungeon - Red Rescue Team (USA, Australia).png", "Pokémon Mystery Dungeon: Red Rescue Team"),
         cover("Mario Party Advance (USA).png", "Mario Party Advance"),
-        cover("WarioWare, Inc. - Mega Microgame$ (USA).png", "WarioWare, Inc. Mega Microgame$"),
-        cover("Densetsu no Stafy (Japan).png", "The Legendary Starfy", "Densetsu no Stafy"),
-        cover("Final Fantasy - Tactics Advance (USA).png", "Final Fantasy Tactics Advance")
+        cover("WarioWare, Inc. - Mega Microgame$! (USA).png", "WarioWare, Inc. Mega Microgame$"),
+        cover("Final Fantasy Tactics Advance (USA).png", "Final Fantasy Tactics Advance")
     )
 
     private val coverBase =
         "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/"
 
-    fun match(gameName: String): Pair<String, String>? {
-        val normalized = normalize(gameName.substringBeforeLast('.'))
-        val match = covers
-            .flatMap { entry -> entry.aliases.map { alias -> normalize(alias) to entry } }
-            .filter { (alias, _) -> normalized == alias || normalized.contains(alias) || alias.contains(normalized) }
-            .maxByOrNull { (alias, _) -> alias.length }
-            ?.second ?: return null
+    private fun urlFor(entry: Cover): String = coverBase + Uri.encode(entry.fileName)
 
-        val url = coverBase + Uri.encode(match.fileName)
-        return url to match.label
+    fun match(gameName: String): Pair<String, String>? {
+        val normalized = normalize(gameName)
+        if (normalized.isBlank()) return null
+        val candidates = covers.flatMap { entry ->
+            (entry.aliases + entry.fileName.removeSuffix(".png")).distinct().map { alias ->
+                normalize(alias) to entry
+            }
+        }.filter { (alias, _) ->
+            alias.isNotBlank() && (
+                normalized == alias ||
+                (alias.length >= 9 && normalized.endsWith(" $alias")) ||
+                (alias.length >= 9 && normalized.startsWith("$alias "))
+            )
+        }
+        val match = candidates.maxByOrNull { (alias, _) -> alias.length }?.second ?: return null
+        if (!isUsaFilename(match.fileName)) return null
+        return urlFor(match) to match.label
     }
 
-    private fun normalize(value: String): String = value.lowercase()
+    private fun isUsaFilename(fileName: String): Boolean =
+        fileName.contains("(USA") && !fileName.contains("(Demo)") &&
+            !fileName.contains("(Beta)") && !fileName.contains("(Proto)")
+
+    private fun normalize(value: String): String = value
+        .substringBeforeLast('.', value)
+        .replace(Regex("\\s*\\((?:USA|Europe|Japan|World|Australia)[^)]*\\)"), " ")
+        .lowercase()
+        .replace(Regex("\\bversion\\b"), " ")
         .replace(Regex("[^a-z0-9]+"), " ")
+        .replace(Regex("\\s+"), " ")
         .trim()
 
-    fun cacheFile(context: android.content.Context, url: String): File {
+    suspend fun prefetchAll(context: Context) {
+        val preferences = context.getSharedPreferences("nexora_artwork", Context.MODE_PRIVATE)
+        if (preferences.getBoolean("usa_catalog_prefetched", false)) return
+        var complete = true
+        covers.distinctBy { it.fileName }.forEach { entry ->
+            if (load(context, urlFor(entry)) == null) complete = false
+        }
+        if (complete) preferences.edit().putBoolean("usa_catalog_prefetched", true).apply()
+    }
+
+    fun cacheFile(context: Context, url: String): File {
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(url.toByteArray())
             .joinToString("") { "%02x".format(it.toInt() and 0xFF) }
-        return File(File(context.filesDir, "artwork_cache"), "$digest.jpg")
+        return File(File(context.filesDir, "artwork_cache"), "$digest.png")
     }
 
     suspend fun load(context: android.content.Context, url: String): Bitmap? =
