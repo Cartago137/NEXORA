@@ -1,5 +1,20 @@
 # NEXORA — Project Continuity and Engineering State
 
+## Latest worklog — Five Save State slots
+
+- **Timestamp:** 2026-12-06 06:54:20 America/Sao_Paulo (UTC−3).
+- **Stage:** Save State usability correction, based on first user device feedback.
+- **Repository / branch:** `Cartago137/NEXORA` / `beta/0.6.0`.
+- **PR:** #44 (draft; not merged).
+- **User test feedback:** on the user's device, Save State successfully saves and loads, but the UI only exposes one state slot. Link Cable could not be tested; status remains **untested**, not failed.
+- **Change commit:** `7ec354a0e563de20fbcf920200a47610034654b3` — replaced the single per-game state file with five independent per-game files (`slot1` through `slot5`); the function menu now displays five slots, each with Save and Load actions. Empty slots cannot be loaded. Saving/loading remains disabled while Link Cable is connected.
+- **Compatibility:** the former single-slot file is not automatically migrated into one of the five new slots. It is left untouched in app storage; the new five-slot UI starts with five independent files. This should be reviewed before release if migration is desired.
+- **Validation:** source change committed. CI and APK build pending; no claim of compile success for this change yet. User device test after a fresh APK is pending.
+- **Visual scope:** no gameplay layout or other screen design changes in this commit.
+- **Safety:** PR #44 remains draft; `main` untouched; no public release.
+
+---
+
 ## Latest worklog — Restore the previously approved gameplay layout
 
 - **Timestamp:** 2026-12-06 06:52:49 America/Sao_Paulo (UTC−3).
