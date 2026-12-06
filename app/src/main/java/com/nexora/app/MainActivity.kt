@@ -502,6 +502,10 @@ private fun NexoraApp(
 @Composable
 private fun PlayerScreen(gameName: String, isAppInForeground: Boolean, onExit: () -> Unit) {
     val pixelBuffer = remember { IntArray(240 * 160) }
+    // Compose draws on the UI thread while the emulation loop updates frames
+    // on Dispatchers.Default. Guard the mutable Bitmap so a draw can never
+    // observe a partially-written frame.
+    val frameLock = remember { Any() }
     val frameBitmap = remember {
         Bitmap.createBitmap(240, 160, Bitmap.Config.ARGB_8888)
     }
@@ -610,7 +614,9 @@ private fun PlayerScreen(gameName: String, isAppInForeground: Boolean, onExit: (
                         val success = NativeBridge.nativeRunFrame(pixelBuffer)
                         if (success) {
                             // Keep pixel conversion/copying off the UI thread.
-                            frameBitmap.setPixels(pixelBuffer, 0, 240, 0, 0, 240, 160)
+                            synchronized(frameLock) {
+                                frameBitmap.setPixels(pixelBuffer, 0, 240, 0, 0, 240, 160)
+                            }
                         }
                         success
                     }.getOrDefault(false)
@@ -687,7 +693,7 @@ private fun PlayerScreen(gameName: String, isAppInForeground: Boolean, onExit: (
                     modifier = Modifier.weight(0.62f).fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    GameFrame(frameError, frameReady, frameVersion, frameImage)
+                    GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock)
                 }
 
                 Column(
@@ -717,7 +723,7 @@ private fun PlayerScreen(gameName: String, isAppInForeground: Boolean, onExit: (
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    GameFrame(frameError, frameReady, frameVersion, frameImage)
+                    GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock)
                 }
 
                 Row(
@@ -757,7 +763,8 @@ private fun GameFrame(
     frameError: Boolean,
     frameReady: Boolean,
     frameVersion: Int,
-    frameImage: androidx.compose.ui.graphics.ImageBitmap
+    frameImage: androidx.compose.ui.graphics.ImageBitmap,
+    frameLock: Any
 ) {
     when {
         frameError -> Text(
@@ -775,11 +782,13 @@ private fun GameFrame(
                 modifier = Modifier.width(fittedWidth).aspectRatio(1.5f)
             ) {
                 frameVersion.let { /* Snapshot read invalidates this draw scope. */ }
-                drawImage(
-                    image = frameImage,
-                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                    filterQuality = FilterQuality.None
-                )
+                synchronized(frameLock) {
+                    drawImage(
+                        image = frameImage,
+                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                        filterQuality = FilterQuality.None
+                    )
+                }
             }
         }
         else -> Text("Iniciando jogo…", color = NexoraMuted)
