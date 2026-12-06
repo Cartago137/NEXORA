@@ -1127,6 +1127,16 @@ private fun PlayerScreen(
         (1..5).map { slot -> File(directory, "$saveStateKey.slot$slot.state") }
     }
 
+    LaunchedEffect(saveStateKey) {
+        withContext(Dispatchers.IO) {
+            val legacyFile = File(File(context.filesDir, "save_states"), "$saveStateKey.state")
+            val firstSlot = stateFiles.first()
+            if (legacyFile.exists() && !firstSlot.exists()) {
+                runCatching { legacyFile.copyTo(firstSlot, overwrite = false) }
+            }
+        }
+    }
+
     LaunchedEffect(gameName, saveStateKey, isAppInForeground, showFunctionsMenu) {
         if (!isAppInForeground || showFunctionsMenu) {
             NativeBridge.nativeSetKeys(0)
