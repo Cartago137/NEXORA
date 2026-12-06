@@ -1,5 +1,30 @@
 # NEXORA — Project Continuity and Engineering State
 
+Last updated: 2026-12-06 06:40:22 America/Sao_Paulo (UTC−3)
+
+## Latest worklog — Beta 0.6.0 preparation
+
+- **Timestamp:** 2026-12-06 06:40:22 America/Sao_Paulo (UTC−3).
+- **Stage:** Phase 1 — establish an isolated beta preparation line and audit the 0.5.2 candidate.
+- **Repository:** `Cartago137/NEXORA`.
+- **Branch created:** `beta/0.6.0`.
+- **Starting commit:** `56645702e9c01c360c248a3a09ad81f0951cb6cd` (head of draft PR #37, based on unified PR #33).
+- **Commits made on beta branch:**
+  - `fc5df1a9b202955651beb5c49027fd26bf30b6af` — restore visible/touchable L/R shoulder controls in portrait GBA shell; hide them for GB/GBC.
+  - `e76142e35115653e1fdcc184cf41c4b59934a40e` — enable Android build workflow for pushes and pull requests targeting `beta/0.6.0`.
+  - `53d7af58035d0a756de1f24822dce4de953ed36d` — refresh README status from stale 0.4.1 to 0.5.2 candidate / 0.6.0 beta preparation.
+- **Baseline CI:** PR #37 candidate commit `56645702e9c01c360c248a3a09ad81f0951cb6cd`, workflow run #713 / ID `46395794715`, conclusion **success**. JVM test step, Debug APK and signed Release APK steps succeeded; artifacts were uploaded. This CI predates the new beta-branch changes.
+- **Current validation:** a fresh CI run for the beta branch is **pending**. Motorola G54 physical acceptance is **pending**.
+- **Known candidate regression addressed in source:** portrait GBA SP shell had omitted L/R controls even though the previous portrait deck supported them. The beta branch restores the two shoulder controls and keeps them GBA-only. This change is not yet validated on-device.
+- **Documentation correction:** README had incorrectly called 0.4.1 the current milestone; it now identifies 0.5.2 as the integrated candidate and 0.6.0 as the beta being prepared.
+- **Workflow correction:** the Android Actions workflow did not trigger for the new beta branch; its push and pull-request filters now include `beta/0.6.0`.
+- **Pending:** run CI on the latest beta head; inspect build/test output and APK artifacts; review Save State/Load State, GB/GBC/GBA gameplay, screen scaling, audio, controls, rotation and app persistence on Motorola G54; resolve licensing/README details; prepare tester feedback channel.
+- **Not included in Beta acceptance yet:** Pokémon Link Cable remains experimental until validated with two physical Android devices and a real game trade.
+- **Safety:** no PR was merged; `main` remains untouched. No public release has been created.
+
+---
+
+
 Last updated: 2026-11-30 (portrait clamshell gameplay update prepared; CI/device validation pending)
 
 This is the durable engineering handoff for the Android NEXORA app. Update it after every meaningful implementation, test, or decision. Do not rely on chat history alone.
