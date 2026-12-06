@@ -1,8 +1,8 @@
 # NEXORA
 
-NEXORA is an Android-first handheld emulator project targeting **Game Boy Advance (GBA), Game Boy (GB), and Game Boy Color (GBC)** through mGBA. The current integrated development milestone is **Android version 0.4.1**. It combines a custom Kotlin/Jetpack Compose interface, a native C/C++ emulation layer, and a modular foundation for future systems.
+NEXORA is an Android-first handheld emulator project targeting **Game Boy Advance (GBA), Game Boy (GB), and Game Boy Color (GBC)** through mGBA. The latest integrated development candidate is **Android version 0.5.2**; the public beta is being prepared as **0.6.0**. It combines a custom Kotlin/Jetpack Compose interface, a native C/C++ emulation layer, and a modular foundation for future systems.
 
-> **Development status:** the latest unified work lives on `feature/nexora-unified-next-release` and draft PR [#33](https://github.com/Cartago137/NEXORA/pull/33). It combines the latest Home/Library/player work, Wi-Fi GBA Link Cable integration, Save States, and GB/GBC core support. This is a development build, not a released or physically validated version.
+> **Development status:** the beta preparation line is `beta/0.6.0`, based on the 0.5.2 candidate from draft PR [#37](https://github.com/Cartago137/NEXORA/pull/37), layered on the unified work in draft PR [#33](https://github.com/Cartago137/NEXORA/pull/33). This is not a public release. Physical-device acceptance is still pending.
 
 ## Product direction
 
@@ -20,12 +20,14 @@ NEXORA is an Android-first handheld emulator project targeting **Game Boy Advanc
 
 ## Current engineering status
 
-- **Unified branch:** `feature/nexora-unified-next-release`
-- **Draft PR:** [#33 — Unify NEXORA Link Cable, gameplay tools and latest interface](https://github.com/Cartago137/NEXORA/pull/33)
+- **Beta preparation branch:** `beta/0.6.0`
+- **Candidate source:** `integration/save-state-audio-unified` at `56645702e9c01c360c248a3a09ad81f0951cb6cd`
+- **Base integration PR:** [#33 — Unify NEXORA Link Cable, gameplay tools and latest interface](https://github.com/Cartago137/NEXORA/pull/33)
+- **Portrait candidate PR:** [#37 — NEXORA 0.5.2](https://github.com/Cartago137/NEXORA/pull/37)
 - **No merge to `main` is authorized yet.**
 - The Wi-Fi room and NXLP protocol are integrated with a first mGBA GBA MULTI SIO driver. The native SIO callback uses non-blocking polling with a timeout; distributed lockstep correctness remains to be validated.
 - Save State/Load State call mGBA named-state APIs and use app-private per-ROM files. They are disabled during a Link session.
-- GB/GBC ROM detection uses mGBA's cartridge-header compatibility detection; the player uses active frame dimensions and hides GBA-only L/R controls.
+- GB/GBC ROM detection uses mGBA's cartridge-header compatibility detection; GBA-only L/R controls are hidden for GB/GBC and shown for GBA.
 - CI has been extended to run JVM protocol/transport tests as well as Android builds. Check the current PR Actions results before describing any build as passed.
 - Physical testing on the Motorola G54 is still required. A real Pokémon trade additionally requires a second Android device running the same FireRed ROM/revision.
 
