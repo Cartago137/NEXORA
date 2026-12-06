@@ -494,10 +494,12 @@ Java_com_nexora_app_NativeBridge_nativeLoadRom(
     mCoreOptions options{};
     // Leave headroom in the emulator mixer to reduce harsh/clipped output.
     options.volume = 0x60;
-    options.useBios = false;
-    // No BIOS file is bundled or supplied in this milestone. Explicitly skip
-    // the BIOS boot path so the CPU starts at the cartridge entry point.
-    options.skipBios = true;
+    // Diagnostic candidate 0.6.2: enable mGBA's BIOS path so it can use
+    // its built-in HLE BIOS when no external GBA BIOS file is supplied.
+    // This isolates whether starting directly at the cartridge entry point
+    // (the 0.6.1 behavior) is related to Final Fantasy I & II's bad graphics.
+    options.useBios = true;
+    options.skipBios = false;
     mCoreConfigLoadDefaults(&core->config, &options);
     mCoreLoadForeignConfig(core, &core->config);
     // Keep a max-width stride for GBA, GB/GBC, and optional SGB output.
