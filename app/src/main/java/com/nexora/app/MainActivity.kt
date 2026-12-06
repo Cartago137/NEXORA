@@ -1114,7 +1114,7 @@ private fun PlayerScreen(
         Bitmap.createBitmap(videoWidth, videoHeight, Bitmap.Config.ARGB_8888)
     }
     // Compose draws this mutable bitmap while the emulation worker publishes frames.
-    // Use one lock for both the pixel write and the Canvas read to prevent torn frames.
+    // Use one lock for both the pixel write and the Canvas draw submission so the mutable source is never accessed concurrently.
     val frameLock = remember(saveStateKey) { Any() }
     val frameImage = remember(saveStateKey, frameBitmap) { frameBitmap.asImageBitmap() }
     var frameReady by remember { mutableStateOf(false) }
