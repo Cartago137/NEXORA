@@ -1389,6 +1389,7 @@ private fun PlayerScreen(
                 frameImage = frameImage,
                 videoAspectRatio = videoAspectRatio,
                 settings = controlSettings,
+                showShoulderButtons = !isGbFamily,
                 onMenu = { showFunctionsMenu = true },
                 onTurbo = { emulationSpeed = if (emulationSpeed >= 3.0f) 1.0f else 3.0f }
             )
@@ -1614,6 +1615,7 @@ private fun GbaSpPortraitConsole(
     frameImage: androidx.compose.ui.graphics.ImageBitmap,
     videoAspectRatio: Float,
     settings: TouchControlSettings,
+    showShoulderButtons: Boolean,
     onMenu: () -> Unit,
     onTurbo: () -> Unit
 ) {
@@ -1684,8 +1686,33 @@ private fun GbaSpPortraitConsole(
             )
 
             Box(Modifier.weight(0.52f).fillMaxWidth()) {
+                if (showShoulderButtons) {
+                    Row(
+                        modifier = Modifier.align(Alignment.TopCenter)
+                            .fillMaxWidth().padding(horizontal = 8.dp, vertical = 1.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GbaControl(
+                            "L", 1 shl 9,
+                            shoulderSize = settings.lSizeDp.coerceIn(32, 48),
+                            opacity = settings.opacityPercent / 100f,
+                            offsetXDp = settings.lOffsetXDp,
+                            offsetYDp = settings.lOffsetYDp
+                        )
+                        GbaControl(
+                            "R", 1 shl 8,
+                            shoulderSize = settings.rSizeDp.coerceIn(32, 48),
+                            opacity = settings.opacityPercent / 100f,
+                            offsetXDp = settings.rOffsetXDp,
+                            offsetYDp = settings.rOffsetYDp
+                        )
+                    }
+                }
+
                 Canvas(
-                    Modifier.align(Alignment.TopCenter).fillMaxWidth().height(34.dp)
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                        .padding(top = 42.dp).height(34.dp)
                 ) {
                     val rows = 3
                     val columns = 4
