@@ -1,5 +1,21 @@
 # NEXORA — Project Continuity and Engineering State
 
+## Latest worklog — Expand GBA game-cover catalog
+
+- **Timestamp:** 2026-12-06 07:01:00 America/Sao_Paulo (UTC−3).
+- **Stage:** Beta 0.6.0 — expand automatic library artwork for the user's 100 requested GBA titles, plus a few additional classics.
+- **Repository / branch:** `Cartago137/NEXORA` / `beta/0.6.0`.
+- **PR:** #44 (draft; not merged).
+- **Implementation commit:** `0173a06e545bf8d82184c21c2cf7d07fdc462073` — expanded `GameArtworkCatalog` in `app/src/main/java/com/nexora/app/GameArtwork.kt`; aliases map ROM filenames/title variants to per-game Libretro/No-Intro box-art filenames. Images are fetched on demand, cached in app-private storage, displayed with `ContentScale.Fit`, and fall back to the existing NEXORA placeholder if unavailable. No ROMs or image binaries are bundled.
+- **Catalog scope:** requested GBA list (100 entries) plus selected additional classics. Existing game library and layout were not redesigned. Artwork matching is based on ROM display filename and aliases; regional/revision filename differences may require follow-up aliases.
+- **Source:** Libretro thumbnail archive, GBA `Named_Boxarts` path convention. Remote individual image URLs have not yet been exhaustively verified; CI and device/network validation are pending.
+- **Validation:** source committed. No successful workflow run has yet been confirmed for this catalog commit. Verify that build workflow triggers on `beta/0.6.0`, then inspect debug/release APK artifacts. Physical Motorola G54 validation of cover matches, cache persistence and offline fallback remains pending.
+- **Version:** Gradle metadata still reads `0.5.2` / `versionCode 16`; do not label this APK 0.6.0 until the candidate build is green and the version bump is deliberately committed.
+- **Preserved user decisions:** keep the restored pre-clamshell gameplay layout; do not redesign it without explicit request. Five Save State slots are implemented in source; user previously confirmed the former single Save State worked, but the five-slot update still needs device testing. Link Cable remains untested on two devices.
+- **Safety:** PR #44 remains draft; `main` untouched; no public release.
+
+---
+
 ## Latest worklog — Five Save State slots
 
 - **Timestamp:** 2026-12-06 06:54:20 America/Sao_Paulo (UTC−3).
