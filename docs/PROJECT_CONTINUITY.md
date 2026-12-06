@@ -45,7 +45,7 @@ Before starting any APK compilation intended for the user:
 - **ROM identity:** exact user ROM SHA-256 `1756df8fd521fbc27e778884ed25114650e98ece673240b6eb67cb3f20c03a94`, CRC32 `BF81FAD2`; user confirmed it runs normally in My Boy.
 - **Signing evidence:** the user-provided 0.6.0 APK certificate SHA-256 is `c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc`. The rejected 0.3.1 APK has the same certificate fingerprint, so certificate mismatch was not the cause of that rejection; its versionCode 4 was below the installed 17. Compare the new candidate APK certificate to this exact fingerprint before delivery.
 - **Build gate:** read this document before compilation; verify candidate branch/HEAD and version metadata; CI, artifact metadata and signing comparison pending. The Android workflow triggers PRs targeting `beta/0.6.0`.
-- **PR:** not created yet at the time of this log entry.
+- **PR:** #47 (draft, open), targeting `beta/0.6.0`; https://github.com/Cartago137/NEXORA/pull/47.
 - **Validation:** static source edits committed; automated tests/build pending; physical-device Final Fantasy and Pokémon FireRed regression pending.
 - **Safety:** no changes to ROM, battery saves, Save State files, or `main`; do not claim the issue is resolved until user confirmation.
 
