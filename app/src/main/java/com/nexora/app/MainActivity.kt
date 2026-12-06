@@ -1122,8 +1122,9 @@ private fun PlayerScreen(
     var functionsBusy by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val functionsScope = rememberCoroutineScope()
-    val stateFile = remember(saveStateKey) {
-        File(File(context.filesDir, "save_states"), "$saveStateKey.state")
+    val stateFiles = remember(saveStateKey) {
+        val directory = File(context.filesDir, "save_states")
+        (1..5).map { slot -> File(directory, "$saveStateKey.slot$slot.state") }
     }
 
     LaunchedEffect(gameName, saveStateKey, isAppInForeground, showFunctionsMenu) {
@@ -1424,55 +1425,69 @@ private fun PlayerScreen(
                             onExit()
                         }
 
-                        FunctionMenuAction(
-                            label = stringResource(R.string.save_state),
-                            description = stringResource(R.string.save_state_description),
-                            enabled = !functionsBusy && !isLinkConnected
-                        ) {
-                            functionsBusy = true
-                            functionsScope.launch {
-                                val saved = withContext(Dispatchers.IO) {
-                                    runCatching {
-                                        stateFile.parentFile?.mkdirs()
-                                        NativeBridge.nativeSaveState(stateFile.absolutePath)
-                                    }.getOrDefault(false)
+                        Text("Estados salvos", color = NexoraMuted, fontSize = 12.sp)
+                        stateFiles.forEachIndexed { index, slotFile ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Espaço ${index + 1}", color = NexoraText, fontSize = 13.sp)
+                                    Text(
+                                        if (slotFile.exists()) "Salvo" else "Vazio",
+                                        color = NexoraMuted,
+                                        fontSize = 10.sp
+                                    )
                                 }
-                                functionsBusy = false
-                                showFunctionsMenu = false
-                                Toast.makeText(
-                                    context,
-                                    context.getString(
-                                        if (saved) R.string.save_state_success else R.string.save_state_failure
-                                    ),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-
-                        FunctionMenuAction(
-                            label = stringResource(R.string.load_state),
-                            description = stringResource(R.string.load_state_description),
-                            enabled = !functionsBusy && !isLinkConnected && stateFile.exists()
-                        ) {
-                            functionsBusy = true
-                            functionsScope.launch {
-                                val loaded = withContext(Dispatchers.IO) {
-                                    runCatching {
-                                        NativeBridge.nativeLoadState(stateFile.absolutePath)
-                                    }.getOrDefault(false)
-                                }
-                                if (loaded) withContext(Dispatchers.IO) {
-                                    runCatching { NativeBridge.nativeClearAudio() }
-                                }
-                                functionsBusy = false
-                                showFunctionsMenu = false
-                                Toast.makeText(
-                                    context,
-                                    context.getString(
-                                        if (loaded) R.string.load_state_success else R.string.load_state_failure
-                                    ),
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                TextButton(
+                                    onClick = {
+                                        functionsBusy = true
+                                        functionsScope.launch {
+                                            val saved = withContext(Dispatchers.IO) {
+                                                runCatching {
+                                                    slotFile.parentFile?.mkdirs()
+                                                    NativeBridge.nativeSaveState(slotFile.absolutePath)
+                                                }.getOrDefault(false)
+                                            }
+                                            functionsBusy = false
+                                            showFunctionsMenu = false
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(
+                                                    if (saved) R.string.save_state_success else R.string.save_state_failure
+                                                ),
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    },
+                                    enabled = !functionsBusy && !isLinkConnected
+                                ) { Text("Salvar", color = NexoraPurple) }
+                                TextButton(
+                                    onClick = {
+                                        functionsBusy = true
+                                        functionsScope.launch {
+                                            val loaded = withContext(Dispatchers.IO) {
+                                                runCatching {
+                                                    NativeBridge.nativeLoadState(slotFile.absolutePath)
+                                                }.getOrDefault(false)
+                                            }
+                                            if (loaded) withContext(Dispatchers.IO) {
+                                                runCatching { NativeBridge.nativeClearAudio() }
+                                            }
+                                            functionsBusy = false
+                                            showFunctionsMenu = false
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(
+                                                    if (loaded) R.string.load_state_success else R.string.load_state_failure
+                                                ),
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    },
+                                    enabled = !functionsBusy && !isLinkConnected && slotFile.exists()
+                                ) { Text("Carregar", color = if (slotFile.exists()) NexoraPurple else NexoraMuted) }
                             }
                         }
 
