@@ -1,5 +1,20 @@
 # NEXORA — Project Continuity and Engineering State
 
+## Latest worklog — Restore the previously approved gameplay layout
+
+- **Timestamp:** 2026-12-06 06:52:49 America/Sao_Paulo (UTC−3).
+- **Stage:** UI rollback — restore the portrait gameplay layout that preceded the 2026-11-30 clamshell redesign.
+- **Repository / branch:** `Cartago137/NEXORA` / `beta/0.6.0`.
+- **PR:** #44 (draft; no merge).
+- **Reference source:** commit `22164e7cb69fe4521f0bed516f1fdf3c9409dc3e`, immediately before commit `ec9c3a1b45a8dfa8c898b5d3cbf782dba17e520f` introduced the clamshell portrait UI.
+- **Change commit:** `bce44b2c4f587067d39ce66b94e883c93d254b68` — restored the simple portrait composition: game frame centered in the available upper area and the established `GbaPortraitControlDeck` below it; removed the clamshell body, hinge/speaker decoration, integrated turbo button, and now-irrelevant shell-color picker.
+- **Preserved:** current gameplay/session logic, GBA/GB/GBC detection, shoulder-button visibility rules, configurable touch controls, function menu (Save/Load State, speed, Link Cable, exit), screen aspect-ratio handling, and landscape layout. No emulator/native code was changed.
+- **Validation:** source change committed; fresh Android CI and physical Motorola G54 validation are pending. Do not describe the new APK as tested until the fresh run succeeds and device checks are completed.
+- **User preference recorded:** the user rejected the purple GBA SP clamshell gameplay screen shown on 2026-12-06 and explicitly requested return to the last approved layout. Do not redesign the gameplay appearance again unless explicitly requested.
+- **Safety:** PR #44 remains draft; `main` remains untouched; no release or publication.
+
+---
+
 Last updated: 2026-12-06 06:40:22 America/Sao_Paulo (UTC−3)
 
 ## Latest worklog — Beta 0.6.0 preparation
