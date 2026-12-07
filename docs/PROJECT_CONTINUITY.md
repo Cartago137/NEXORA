@@ -283,3 +283,17 @@ The user currently does not have a second phone available. Do not claim an actua
 3. Validate Save State round-trip and GB/GBC emulation on physical hardware when available.
 4. Complete the Motorola G54 regression checklist (speed, audio, D-pad, Library, orientation, mascot and artwork).
 5. Complete two-device FireRed Cable Club trade acceptance before describing Pokémon exchange as fully ready.
+
+
+## Latest worklog — Final Fantasy BIOS/HLE diagnostic 0.6.2
+
+- **Timestamp:** 2026-12-06 20:14:46 America/Sao_Paulo (UTC−3) (GitHub Actions run completed at 23:14:46 UTC).
+- **Stage:** isolated diagnostic build prepared for user retest; no fix claimed.
+- **User-confirmed baseline:** NEXORA 0.6.1 / versionCode 18, commit `28528730694c509ef8b46f4384adb7b546135b0a`; same Final Fantasy I & II BR ROM (SHA-256 `1756df8fd521fbc27e778884ed25114650e98ece673240b6eb67cb3f20c03a94`, CRC32 `BF81FAD2`).
+- **Candidate:** 0.6.2 / versionCode 19, branch `test/ff1-2-hle-bios-0.6.2`, source HEAD `699e9965236a1e48a496ddb9e92fdc1adb4024ed`, draft PR #48.
+- **Single runtime diagnostic change:** `options.useBios = true` and `options.skipBios = false`; keeps pinned mGBA 0.10.5, pixel conversion, native pitch, renderer, Compose framebuffer synchronization, controls, saves and app features unchanged.
+- **Research basis:** mGBA issue #1711 reports corrupted top rows in Final Fantasy I GBA while talking to NPCs; mGBA 0.9.0 release notes explicitly list interruptible HLE BIOS calls as fixing #1711. Issue #1919 reports separate flicker when text windows open/close, but has no linked fix/milestone in upstream release notes. These reports are similar symptoms, not proof that the user's ROM-specific defect has the same cause.
+- **Automated validation:** GitHub Actions run #755 / ID `47714551730`, conclusion **success**; JVM unit tests, debug APK, signed Release APK and uploads all completed successfully.
+- **Release artifact:** artifact ID `16015405052`; extracted APK SHA-256 `4dfe5eec281dad0d26a20c74ece7e86162381c1b0727a71400af006f1e57823c`. APK version/package/ABIs are sourced from the build config: `com.nexora.app`, version 0.6.2 / code 19, `arm64-v8a` and `x86_64`.
+- **Signing:** extracted APK signing certificate SHA-256 verified as `c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc`, matching the installed 0.6.1 baseline certificate. Update installation should preserve app data and saves.
+- **Physical test:** pending user retest with the exact same Final Fantasy BR ROM. Do not merge PR #48, mark the defect fixed, or publish stable release until user confirms. If graphics remain corrupted, discard the BIOS hypothesis and investigate the native framebuffer output/transfer and the game-specific rendering path.
