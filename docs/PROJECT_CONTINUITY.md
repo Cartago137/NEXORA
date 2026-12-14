@@ -1,5 +1,12 @@
 # NEXORA — Project Continuity and Engineering State
 
+## Current authoritative device baseline — 2026-12-13 21:34 or later (America/Sao_Paulo; exact confirmation minute not captured)
+
+- ADB dumpsys confirmed installed NEXORA 0.6.2 / versionCode 19, package com.nexora.app, minSdk 26, targetSdk 36. This supersedes the older 0.6.1 baseline below.
+- Associated candidate source: 699e9965236a1e48a496ddb9e92fdc1adb4024ed, draft PR #48; run 47714551730, artifact 16015405052. Installed certificate not independently re-read today.
+- User reports persistent Final Fantasy corruption; logcat captured 2026-12-13 at 21:31 shows ROM/core/save initialization and first runFrame/copy completed. No proof of corruption origin. HLE BIOS change did not resolve reported symptom.
+- Next candidate planned 0.6.3 / code 20, diagnostic instrumentation only: compare native framebuffer, conversion/JNI and Android presentation, verify effective BIOS and stride; reference mGBA reproduction pending. No new build or code fix yet. Preserve saves and mascot; keep PR draft.
+
 ## MANDATORY RELEASE / APK BUILD GATE — READ BEFORE EVERY NEW COMPILATION
 
 - **Continuity update:** 2026-12-06 19:13:14 America/Sao_Paulo (UTC−3); committed as `0d54738896633fe1440c1d212d72e8bb860a484b` on `beta/0.6.0`.
