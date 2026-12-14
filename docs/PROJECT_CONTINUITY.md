@@ -1,5 +1,10 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-13 evening (America/Sao_Paulo; exact minute not captured) — unmodified ROM comparison succeeds
+- User confirms unmodified ROM works in standalone mGBA after being instructed to test European original with same configuration. Region, checksum and effective external BIOS loading not independently verified. Translated BR ROM (previously recorded SHA-256 1756df8fd521fbc27e778884ed25114650e98ece673240b6eb67cb3f20c03a94, CRC32 BF81FAD2) fails both NEXORA and standalone mGBA 0.10.5, but user reports success in My Boy.
+- Compatibility issue isolated to translated ROM versus mGBA in tested conditions; exact patch identity, faulting instruction and root cause still unknown. No evidence justifying renderer/UI changes or replacement of mGBA. Do not claim all ROMs work or that translation alone is definitively defective.
+- Next: identify patch release and base checksum, investigate patch changes and compare behavior on latest development mGBA and original hardware if available. Test unmodified ROM in NEXORA as regression control when practical. Keep 0.6.3/code20 user-reported baseline and PR #49 draft; no new APK or gameplay code modifications.
+
 ## 2026-12-13 — clarification of second crash (Brasilia evening; exact minute unavailable)
 - User confirms screenshot with invalid address E0010090 was from translated BR ROM, not original European ROM. Original unmodified ROM comparison remains pending. External BIOS effective loading not independently verified. No APK or gameplay code changes.
 
