@@ -1,5 +1,10 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-13 22:50 (America/Sao_Paulo; approximate) — prepare 0.6.4 candidate
+- User authorized continuation. Verified previous CI run 49186791080 on source 9ee096338a0c2c831858ed11cb8e7e934fcdf785 completed successfully, unit tests/debug/release/upload steps passed, release artifact 16706067985 not expired and successfully downloaded.
+- Inspected actual APK from ZIP: com.nexora.app, 0.6.3/code20, arm64-v8a and x86_64, SHA-256 3eded49d3633b104b6c0873d7126b5a6cc781c5d051cac379e1e8325b6aedb12; extracted APK v2 signer certificate SHA-256 c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc matches historical certificate. Extraction is not full cryptographic verification; installed device certificate not independently read. User reports testing 0.6.3.
+- Candidate branch feature/history-ui-coherence, version 0.6.4/code21 bump commit 2c7575062624e8d97e6ca3100669f79f3193d423. Preserves same application ID, signing configuration and ABIs. History and shared UI changes documented below. Pending candidate CI and actual artifact inspection, device tests. No merge or publication; keep draft.
+
 ## 2026-12-13 22:46 (America/Sao_Paulo) — resume development; UI coherence and History
 - User clarified alternative working Final Fantasy ROM is also Portuguese; prior entries assuming it was unmodified are superseded. Exact alternate patch/checksum unknown. Original problematic BR ROM remains a known non-blocking compatibility limitation.
 - User requested audit of visual coherence across tabs before starting History. Created feature/history-ui-coherence from exact ebb136a8f497166039dff50fc14e95ea1144f05e on test/ff-frame-diagnostics-0.6.3 (latest reported installed 0.6.3/code20; actual device/artifact identity still pending verification). No merge or release.
