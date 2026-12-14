@@ -1,5 +1,8 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-13 — clarification of second crash (Brasilia evening; exact minute unavailable)
+- User confirms screenshot with invalid address E0010090 was from translated BR ROM, not original European ROM. Original unmodified ROM comparison remains pending. External BIOS effective loading not independently verified. No APK or gameplay code changes.
+
 ## 2026-12-13 after 22:21 (America/Sao_Paulo; exact review minute not captured) — second standalone crash screenshot
 - New user screenshot of Windows mGBA 0.10.5 shows "Jumped to invalid address: E0010090", distinct from prior 0449D1A4. No unimplemented-BIOS dialog visible in this screenshot; absence of a visible dialog does not prove absence of warning or effective external BIOS loading.
 - Screenshot title FF1&2DAWNOFS does not distinguish patched BR and unmodified European ROM. Await user clarification of which ROM was tested; do not record unmodified ROM failure or success without confirmation. No code/build changes.
