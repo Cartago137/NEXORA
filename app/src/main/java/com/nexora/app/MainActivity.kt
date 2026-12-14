@@ -928,7 +928,9 @@ private fun NexoraApp(
                         },
                         onOpenLibrary = { selectedTab = NexoraTab.LIBRARY },
                         onOpenHistory = { selectedTab = NexoraTab.HISTORY },
-                        onUpdateGame = onUpdateGame
+                        onUpdateGame = onUpdateGame,
+                        message = libraryMessage,
+                        onClearMessage = onClearLibraryMessage
                     )
                     NexoraTab.LIBRARY -> LibraryScreen(
                         games = games,
@@ -2894,7 +2896,7 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
             }
             "controls" -> {
                 SettingsCategoryCard(NexoraGlyph.GAME, "Botões e personalizar", "Abra a tela de jogo para mover e redimensionar cada botão", NexoraPurple, onOpenTouchEditor)
-                Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Opacidade dos controles", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Slider(modifier = Modifier.weight(1f), value = touchSettings.opacityPercent.toFloat(), onValueChange = { onTouchSettingsChange(touchSettings.copy(opacityPercent = it.roundToInt().coerceIn(0, 100))) }, valueRange = 0f..100f)
@@ -2947,7 +2949,7 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
             }
             "appearance" -> {
                 val appearanceIsLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-                Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Imagem de fundo", color = NexoraText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text("Escolha uma foto para personalizar o espaço atrás do jogo e dos controles. O NEXORA guarda uma cópia privada.", color = NexoraMuted, fontSize = 11.sp)
                     listOf(0 to "Sem imagem", 1 to "Tela inteira", 2 to "Somente laterais").forEach { (mode, label) ->
@@ -3030,7 +3032,7 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                 }
             }
             "emulation" -> {
-                Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Velocidade padrão", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Text("Define a velocidade inicial dos jogos. Você também pode alterá-la durante a partida pelo menu MENU.", color = NexoraMuted, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -3048,7 +3050,7 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                 }
             }
             "audio" -> {
-                Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Volume do jogo", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Slider(
