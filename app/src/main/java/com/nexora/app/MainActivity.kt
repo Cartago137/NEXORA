@@ -59,7 +59,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Slider
 import androidx.compose.material3.TextField
@@ -116,13 +115,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 
-private val NexoraBackground = Color(0xFF100B18)
-private val NexoraPanel = Color(0xFF1D1428)
-private val NexoraPanelLight = Color(0xFF291D38)
-private val NexoraPurple = Color(0xFF8B5CF6)
-private val NexoraPink = Color(0xFFE879A8)
-private val NexoraText = Color(0xFFF4EFFA)
-private val NexoraMuted = Color(0xFFB7AFC2)
 
 private enum class NexoraTab { HOME, LIBRARY, HISTORY, SETTINGS }
 
@@ -352,7 +344,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            MaterialTheme {
+            NexoraTheme {
                 // Keep the launcher path independent from JNI/native core startup.
                 // The native engine is initialized only when the user starts a game.
                 NexoraApp(
@@ -714,22 +706,17 @@ private fun NexoraApp(
         }
     }
 
-    var lastPlayedUri by remember {
-        mutableStateOf(
-            context.getSharedPreferences("nexora_home", android.content.Context.MODE_PRIVATE)
-                .getString("last_played_uri", null)
-        )
-    }
+    var playHistory by remember { mutableStateOf(PlayHistoryStore.load(context)) }
+    val gamesByUri = games.associateBy { it.uri }
+    val visibleHistory = playHistory.filter { it.uri in gamesByUri }
+    val lastPlayedUri = visibleHistory.firstOrNull()?.uri
     val startGame: (GameEntry) -> Unit = { game ->
         onPlayGame(game) { status ->
             if (status == 4) {
                 activeGameName = game.name
                 activeGameSaveKey = gameStateKey(game.uri)
-                lastPlayedUri = game.uri
-                context.getSharedPreferences("nexora_home", android.content.Context.MODE_PRIVATE)
-                    .edit()
-                    .putString("last_played_uri", game.uri)
-                    .apply()
+                playHistory = recordGameLaunch(playHistory, game.uri, System.currentTimeMillis())
+                PlayHistoryStore.save(context, playHistory)
             }
         }
     }
@@ -983,7 +970,16 @@ private fun NexoraApp(
                             gamePendingRemoval = game
                         }
                     )
-                    NexoraTab.HISTORY -> HistoryScreen()
+                    NexoraTab.HISTORY -> HistoryScreen(
+                        history = visibleHistory,
+                        gamesByUri = gamesByUri,
+                        missingGameUris = missingGameUris,
+                        isLoading = isLoadingGame,
+                        message = libraryMessage,
+                        onClearMessage = onClearLibraryMessage,
+                        onOpenLibrary = { selectedTab = NexoraTab.LIBRARY },
+                        onPlay = startGame
+                    )
                     NexoraTab.SETTINGS -> if (showTouchEditor) {
                         TouchLayoutEditorScreen(
                             settings = touchControlSettings,
@@ -2142,17 +2138,18 @@ private fun LibraryScreen(
         )
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = NexoraPagePadding, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.library_label), color = NexoraText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.library_game_count, games.size), color = NexoraMuted, fontSize = 12.sp)
-            }
+            NexoraScreenHeading(
+                title = stringResource(R.string.library_label),
+                subtitle = stringResource(R.string.library_game_count, games.size),
+                modifier = Modifier.weight(1f)
+            )
             TextButton(onClick = { showCreateFolder = true }) {
                 Text(stringResource(R.string.create_folder), color = NexoraPurple)
             }
@@ -2575,11 +2572,7 @@ private fun GameLibraryCard(
                 }
             }
         }
-        val consoleLabel = when (game.name.substringAfterLast('.', "").lowercase(Locale.ROOT)) {
-            "gb" -> "GB"
-            "gbc" -> "GBC"
-            else -> "GBA"
-        }
+        val consoleLabel = consoleLabel(game.name)
         Text(
             consoleLabel,
             color = NexoraPink,
@@ -2859,24 +2852,6 @@ private fun EditorControl(label:String,cell:Int,sizeDp:Int,offsetXDp:Int,offsetY
 }
 
 @Composable
-private fun HistoryScreen() {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().heightIn(min = 360.dp), contentAlignment = Alignment.Center) {
-            EmptyScreen(
-                eyebrow = stringResource(R.string.history_label),
-                title = stringResource(R.string.no_history_yet),
-                description = stringResource(R.string.history_empty_description),
-                symbol = "◷"
-            )
-        }
-        Spacer(Modifier.height(24.dp))
-    }
-}
-
-@Composable
 private fun EmptyScreen(eyebrow: String, title: String, description: String, symbol: String) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -2898,15 +2873,15 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
     var selectedCategory by remember { mutableStateOf("main") }
     var showResetControlsConfirmation by remember { mutableStateOf(false) }
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = NexoraPagePadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (selectedCategory != "main") TextButton(onClick = { selectedCategory = "main" }) { Text("‹", color = NexoraPurple, fontSize = 22.sp) }
-            Column {
-                Text(stringResource(R.string.settings_label), color = NexoraText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text(if (selectedCategory == "main") stringResource(R.string.settings_intro) else "Configurações organizadas por categoria", color = NexoraMuted, fontSize = 12.sp)
-            }
+            NexoraScreenHeading(
+                title = stringResource(R.string.settings_label),
+                subtitle = if (selectedCategory == "main") stringResource(R.string.settings_intro) else "Configurações organizadas por categoria"
+            )
         }
         when (selectedCategory) {
             "main" -> {
