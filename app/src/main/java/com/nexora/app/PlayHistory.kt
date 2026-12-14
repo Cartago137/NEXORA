@@ -20,6 +20,16 @@ internal fun addPlayedDuration(history: List<PlayHistoryEntry>, uri: String, dur
     }
 }
 
+internal fun playedTimeLabel(millis: Long): String? {
+    if (millis <= 0L) return null
+    val minutes = millis / 60_000L
+    return when {
+        minutes == 0L -> "Menos de 1 min"
+        minutes < 60L -> "$minutes min"
+        else -> "${minutes / 60}h ${minutes % 60}min"
+    }
+}
+
 internal object PlayHistoryStore {
     private const val PREFS = "nexora_home"
     private const val KEY = "play_history_v1"
