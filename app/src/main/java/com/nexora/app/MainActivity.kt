@@ -1113,6 +1113,9 @@ private fun PlayerScreen(
     val frameBitmap = remember(saveStateKey) {
         Bitmap.createBitmap(videoWidth, videoHeight, Bitmap.Config.ARGB_8888)
     }
+    // Compose draws this mutable bitmap while the emulation worker publishes frames.
+    // Use one lock for both the pixel write and the Canvas draw submission so the mutable source is never accessed concurrently.
+    val frameLock = remember(saveStateKey) { Any() }
     val frameImage = remember(saveStateKey, frameBitmap) { frameBitmap.asImageBitmap() }
     var frameReady by remember { mutableStateOf(false) }
     var frameError by remember { mutableStateOf(false) }
@@ -1259,7 +1262,9 @@ private fun PlayerScreen(
                         val success = NativeBridge.nativeRunFrame(pixelBuffer)
                         if (success) {
                             // Keep pixel conversion/copying off the UI thread.
-                            frameBitmap.setPixels(pixelBuffer, 0, videoWidth, 0, 0, videoWidth, videoHeight)
+                            synchronized(frameLock) {
+                                frameBitmap.setPixels(pixelBuffer, 0, videoWidth, 0, 0, videoWidth, videoHeight)
+                            }
                         }
                         success
                     }.getOrDefault(false)
@@ -1356,7 +1361,7 @@ private fun PlayerScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        GameFrame(frameError, frameReady, frameVersion, frameImage, videoAspectRatio, controlSettings.gameScreenScalePercent)
+                        GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio, controlSettings.gameScreenScalePercent)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
@@ -1406,7 +1411,7 @@ private fun PlayerScreen(
                         ),
                         contentAlignment = Alignment.Center
                     ) {
-                        GameFrame(frameError, frameReady, frameVersion, frameImage, videoAspectRatio, controlSettings.gameScreenScalePercent)
+                        GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio, controlSettings.gameScreenScalePercent)
                     }
                 }
                 GbaPortraitControlDeck(
@@ -1607,6 +1612,7 @@ private fun GameFrame(
     frameReady: Boolean,
     frameVersion: Int,
     frameImage: androidx.compose.ui.graphics.ImageBitmap,
+    frameLock: Any,
     aspectRatio: Float,
     scalePercent: Int = 100,
     clipOverlayControls: Boolean = false,
@@ -1631,11 +1637,13 @@ private fun GameFrame(
             ) {
                 Canvas(Modifier.fillMaxSize()) {
                     frameVersion.let { /* Snapshot read invalidates this draw scope. */ }
-                    drawImage(
-                        image = frameImage,
-                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                        filterQuality = FilterQuality.None
-                    )
+                    synchronized(frameLock) {
+                        drawImage(
+                            image = frameImage,
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                            filterQuality = FilterQuality.None
+                        )
+                    }
                 }
                 overlayControls?.invoke(this)
             }
