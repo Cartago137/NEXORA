@@ -133,7 +133,7 @@ internal fun NexoraCover(game:GameEntry,modifier:Modifier=Modifier,platform:Bool
 internal fun NexoraApprovedHome(
     games:List<GameEntry>,history:List<PlayHistoryEntry>,missingGameUris:Set<String>,isLoading:Boolean,
     onPlay:(GameEntry)->Unit,onOpenLibrary:()->Unit,onOpenHistory:()->Unit,onImportGame:()->Unit,
-    onUpdateGame:(GameEntry)->Unit
+    onUpdateGame:(GameEntry)->Unit,message:String?,onClearMessage:()->Unit
 ) {
     val byUri=games.associateBy { it.uri }
     val recent=history.mapNotNull { byUri[it.uri] }.distinctBy { it.uri }
@@ -142,6 +142,13 @@ internal fun NexoraApprovedHome(
         .background(Brush.verticalGradient(listOf(NexoraBackgroundGlow,NexoraBackground,NexoraBackgroundGlow)))
         .verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=12.dp),
         verticalArrangement=Arrangement.spacedBy(16.dp)) {
+        if(message!=null) {
+            Row(Modifier.fillMaxWidth().nexoraCard().clickable(onClick=onClearMessage).padding(12.dp),
+                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(message,color=NexoraPink,fontSize=12.sp,modifier=Modifier.weight(1f))
+                Text("×",color=NexoraMuted,fontSize=20.sp)
+            }
+        }
         if(featured!=null) {
             ApprovedHero(featured,history.firstOrNull { it.uri==featured.uri },
                 !isLoading && featured.uri !in missingGameUris,featured.uri in missingGameUris,
