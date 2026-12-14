@@ -1,5 +1,11 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-13 21:50–21:54 (America/Sao_Paulo) — user test evidence for 0.6.3 candidate, PR #49
+- User reports 0.6.3 installed and same Final Fantasy corruption persists; new diagnostic tags present in logcat, supporting use of instrumented build. Exact installed version/code and signed artifact identity not independently verified yet; expected 0.6.3/code20. Do not fall back to 0.6.2 when building next candidate.
+- Logcat 21:49:53–21:51:55: 44 FRAME_DIAG and 44 BITMAP_DIAG samples, all mismatch=0 within each stage. Native dimensions 240x160, pitch 256, color_t 4 bytes. Core frame count reaches 5160, Kotlin count restarts during capture; do not align counters by frame number after restart. No evidence of JNI or Bitmap copy mismatch in sampled frames.
+- Separate 52-second video (status bar 21:53): title and character creation normal, intro around 36s, repeated corrupt tiles around 39s, vertical lines around 42s, white screen from approximately 45s. Controls remain visually intact. This video is not time-aligned with the prior logcat; cannot conclude that native framebuffer was white at the moment shown. Hash checks do not validate color conversion correctness, GPU presentation, or game execution.
+- Next: capture targeted log and video simultaneously, verify installed version via dumpsys, compare exact ROM in reference mGBA 0.10.5, investigate core configuration/BIOS and native output before new speculative fixes. No new APK or gameplay modifications; retain draft PR and saves.
+
 ## 2026-12-13 — 0.6.3 diagnostic instrumentation (Brasilia evening; exact minute not captured)
 - Branch test/ff-frame-diagnostics-0.6.3; installed baseline 0.6.2/code19 confirmed via ADB.
 - Native instrumentation commit c066e97e2d362c199a0bd8ad541c70f755e772a9; Android Bitmap readback commit 1c7f82b6335a8d6008d4bfa7c3f6c4004853c9b1; version bump e48742fcdffcbf7ed560802318c18b21dca15148.
