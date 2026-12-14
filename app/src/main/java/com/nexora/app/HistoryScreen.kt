@@ -86,6 +86,12 @@ internal fun HistoryScreen(
                             NexoraDrawGlyph(NexoraGlyph.CALENDAR,NexoraMuted,Modifier.size(13.dp))
                             Text(dateText,color=NexoraMuted,fontSize=11.sp,lineHeight=15.sp)
                         }
+                        playedTimeLabel(entry.playedMillis)?.let { duration ->
+                            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                                NexoraDrawGlyph(NexoraGlyph.CLOCK,NexoraMuted,Modifier.size(13.dp))
+                                Text(duration,color=NexoraMuted,fontSize=11.sp,lineHeight=15.sp)
+                            }
+                        }
                         if(missing) Text(stringResource(R.string.history_file_missing),color=NexoraPink,fontSize=11.sp)
                         NexoraGradientAction(stringResource(R.string.home_play),{onPlay(game)},enabled=!missing && !isLoading,play=true)
                     }
