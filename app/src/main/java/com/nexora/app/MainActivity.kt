@@ -433,6 +433,7 @@ private fun NexoraApp(
 ) {
     var selectedTab by remember { mutableStateOf(NexoraTab.HOME) }
     var activeGameName by remember { mutableStateOf<String?>(null) }
+    var activeGameUri by remember { mutableStateOf<String?>(null) }
     var activeGameSaveKey by remember { mutableStateOf<String?>(null) }
     var gamePendingRemoval by remember { mutableStateOf<GameEntry?>(null) }
     var removalFailed by remember { mutableStateOf(false) }
@@ -713,6 +714,7 @@ private fun NexoraApp(
         onPlayGame(game) { status ->
             if (status == 4) {
                 activeGameName = game.name
+                activeGameUri = game.uri
                 activeGameSaveKey = gameStateKey(game.uri)
                 playHistory = recordGameLaunch(playHistory, game.uri, System.currentTimeMillis())
                 PlayHistoryStore.save(context, playHistory)
@@ -729,6 +731,7 @@ private fun NexoraApp(
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 if (activeGameName != null) {
+                    val playingUri = activeGameUri
                     PlayerScreen(
                         gameName = activeGameName!!,
                         saveStateKey = activeGameSaveKey ?: gameStateKey(activeGameName!!),
@@ -736,6 +739,13 @@ private fun NexoraApp(
                         backgroundSettings = backgroundSettings,
                         isAppInForeground = isAppInForeground,
                         isLinkConnected = linkTransport != null || linkBusy,
+                        trackPlayTime = !showLinkDialog,
+                        onPlayedMillis = { elapsed ->
+                            if (playingUri != null && elapsed > 0L) {
+                                playHistory = addPlayedDuration(playHistory, playingUri, elapsed)
+                                PlayHistoryStore.save(context, playHistory)
+                            }
+                        },
                         onOpenLink = {
                             hostIp = WifiLinkTransport.localIpv4Address()
                             showLinkDialog = true
@@ -744,6 +754,7 @@ private fun NexoraApp(
                             disconnectLink()
                             onExitGame()
                             activeGameName = null
+                            activeGameUri = null
                             activeGameSaveKey = null
                         }
                     )
@@ -1056,6 +1067,8 @@ private fun PlayerScreen(
     backgroundSettings: BackgroundSettings,
     isAppInForeground: Boolean,
     isLinkConnected: Boolean,
+    trackPlayTime: Boolean,
+    onPlayedMillis: (Long) -> Unit,
     onOpenLink: () -> Unit,
     onExit: () -> Unit
 ) {
@@ -1086,6 +1099,28 @@ private fun PlayerScreen(
     var emulationSpeed by remember { mutableFloatStateOf(controlSettings.defaultSpeed) }
     var showFunctionsMenu by remember { mutableStateOf(false) }
     var functionsBusy by remember { mutableStateOf(false) }
+    // Count foreground time while the player is rendering, excluding options/link dialogs.
+    // Checkpoint periodically; cancellation commits the remaining measured interval.
+    val latestTimeCallback by rememberUpdatedState(onPlayedMillis)
+    val canTrackTime = frameReady && !frameError && isAppInForeground && !showFunctionsMenu && trackPlayTime
+    LaunchedEffect(saveStateKey, canTrackTime) {
+        if (!canTrackTime) return@LaunchedEffect
+        var checkpoint = android.os.SystemClock.elapsedRealtime()
+        fun flushTime() {
+            val now = android.os.SystemClock.elapsedRealtime()
+            val elapsed = (now - checkpoint).coerceAtLeast(0L)
+            checkpoint = now
+            if (elapsed > 0L) latestTimeCallback(elapsed)
+        }
+        try {
+            while (isActive) {
+                delay(30_000)
+                flushTime()
+            }
+        } finally {
+            flushTime()
+        }
+    }
     val context = LocalContext.current
     val functionsScope = rememberCoroutineScope()
     val stateFiles = remember(saveStateKey) {
