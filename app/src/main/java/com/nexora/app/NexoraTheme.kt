@@ -14,14 +14,14 @@ import androidx.compose.ui.unit.sp
 
 // Shared launcher palette, based on the existing enhanced Home.
 internal val NexoraBackground = Color(0xFF100B18)
-internal val NexoraPanel = Color(0xFF1B1226)
-internal val NexoraPanelLight = Color(0xFF30203F)
+internal val NexoraPanel = Color(0xFF241631)
+internal val NexoraPanelLight = Color(0xFF3A214F)
 internal val NexoraPurple = Color(0xFF9B63FF)
-internal val NexoraPink = Color(0xFFE879B8)
+internal val NexoraPink = Color(0xFFF270E7)
 internal val NexoraText = Color(0xFFF7F1FC)
-internal val NexoraMuted = Color(0xFFB7AFC2)
-internal val NexoraLine = Color(0xFF49335C)
-internal val NexoraPagePadding = 20.dp
+internal val NexoraMuted = Color(0xFFC9B8D8)
+internal val NexoraLine = Color(0xFF76518F)
+internal val NexoraPagePadding = 14.dp
 
 private val NexoraColors = darkColorScheme(
     primary = NexoraPurple,
