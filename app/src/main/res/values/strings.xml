@@ -160,4 +160,6 @@
     <string name="speed_description">Altera a velocidade da emulação e acompanha a reprodução do áudio.</string>
     <string name="link_description">Conecta outro aparelho para jogar em conjunto nos jogos GBA compatíveis.</string>
     <string name="exit_game_description">Fecha a partida atual e retorna ao NEXORA.</string>
+    <string name="history_date_unknown">Data não registrada</string>
+    <string name="history_file_missing">Arquivo indisponível</string>
 </resources>
