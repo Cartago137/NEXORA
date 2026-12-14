@@ -1,5 +1,11 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-13 22:54:58 (America/Sao_Paulo; artifact creation timestamp) — 0.6.4 signed candidate built and inspected
+- PR #50, branch feature/history-ui-coherence, built source commit 17f96eb6533bffacfa4e411b7ce79b0272b71da3. Actions run 49194513410 succeeded; JVM unit tests, debug build, persistent signing key preparation, signed Release build and artifact upload all succeeded.
+- Release artifact 16710241049, nexora-release-apk, not expired; downloaded ZIP SHA-256 4b240f7a1fbd7741ca505fa287c0258ed727630f2ac75416f9149e2c9e46fa4f matches Actions digest. Extracted app-release.apk SHA-256 0de1a047fdf7774e392582d13bdc0d2d5950bc068c8dfd1cf4d8f1c1c18adda4. Parsed APK manifest: com.nexora.app, versionName 0.6.4, versionCode 21, ABIs arm64-v8a/x86_64. Extracted v2 certificate SHA-256 c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc matches actual 0.6.3 artifact. Full cryptographic apksigner verification unavailable in current runtime; device installation and visual/history regression tests pending. 0.6.3 remains last user-reported installed baseline until 0.6.4 installation confirmed.
+- This candidate includes functional History and initial shared theme, NOT the newly approved reference image redesign. New design code NexoraReferenceDesign.kt is separate and not integrated. Do not merge or publish public release.
+- Download: https://github.com/Cartago137/NEXORA/actions/runs/49194513410/artifacts/16710241049
+
 ## 2026-12-13 22:50 (America/Sao_Paulo; approximate) — prepare 0.6.4 candidate
 - User authorized continuation. Verified previous CI run 49186791080 on source 9ee096338a0c2c831858ed11cb8e7e934fcdf785 completed successfully, unit tests/debug/release/upload steps passed, release artifact 16706067985 not expired and successfully downloaded.
 - Inspected actual APK from ZIP: com.nexora.app, 0.6.3/code20, arm64-v8a and x86_64, SHA-256 3eded49d3633b104b6c0873d7126b5a6cc781c5d051cac379e1e8325b6aedb12; extracted APK v2 signer certificate SHA-256 c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc matches historical certificate. Extraction is not full cryptographic verification; installed device certificate not independently read. User reports testing 0.6.3.
