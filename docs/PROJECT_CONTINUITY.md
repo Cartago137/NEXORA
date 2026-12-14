@@ -1,5 +1,10 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-13 after 22:21 (America/Sao_Paulo; exact minute not captured) — external BIOS test and matching translation reports
+- User reports identical symptom after downloading/configuring external BIOS in standalone mGBA. BIOS checksum and effective loading not independently confirmed, so HLE-only explanation weakened but not conclusively excluded.
+- FURT translation release thread https://www.romhacking.net.br/index.php?topic=2528.15 posts #19 (2023-09-21) and #26 (2025-04-08) report matching corrupt map and white-screen loop, including on mGBA development 0.11 build 2023-09-16 and other emulators. Post #20 reports success in VBA-M 2.1.6 and GBA.emu 1.5.45. Translation release 1.0 dated 2023-08-22 targets European base CRC32 7C9854C6; exact identity of user patched ROM CRC32 BF81FAD2 with this release remains unverified.
+- Strong external corroboration of translation/emulator compatibility problem, not proof of exact root cause or confirmed patch fix. Next compare unmodified European ROM from user's lawful copy, then verify translation patch identity and compare CPU/memory behavior if needed. Do not replace mGBA, bundle BIOS, modify gameplay code or compile speculative APK. Maintain draft PR #49; no new build.
+
 ## 2026-12-13 after 22:21 (America/Sao_Paulo; exact review minute not captured) — standalone crash dialogs
 - Two user screenshots visually verify Windows mGBA 0.10.5 (title FF1&2DAWNOFS) reproduces crash. Dialogs: "Chamada da BIOS não implementada" (recommends official BIOS) and "Jumped to invalid address: 0449D1A4".
 - This confirms an unimplemented BIOS call warning and invalid CPU execution address outside NEXORA; graphics corruption may be a consequence of execution/decompression or memory corruption. Warning could also be a downstream symptom of an earlier invalid control flow. No SWI number or CPU trace yet; do not claim HLE is proven root cause.
