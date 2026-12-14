@@ -1,5 +1,11 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-13 — 0.6.3 diagnostic instrumentation (Brasilia evening; exact minute not captured)
+- Branch test/ff-frame-diagnostics-0.6.3; installed baseline 0.6.2/code19 confirmed via ADB.
+- Native instrumentation commit c066e97e2d362c199a0bd8ad541c70f755e772a9; Android Bitmap readback commit 1c7f82b6335a8d6008d4bfa7c3f6c4004853c9b1; version bump e48742fcdffcbf7ed560802318c18b21dca15148.
+- FRAME_DIAG and BITMAP_DIAG log first frame and every 120 frames, hashes and mismatch counts; native logs pitch, color size, white pixel count and core duration. Hashes alone do not prove correct color conversion or actual screen presentation. BIOS effective configuration and reference mGBA reproduction remain pending.
+- No intentional save, UI, history or emulator configuration changes. CI, signed artifact verification and device test pending. Do not merge or claim a fix.
+
 ## Current authoritative device baseline — 2026-12-13 21:34 or later (America/Sao_Paulo; exact confirmation minute not captured)
 
 - ADB dumpsys confirmed installed NEXORA 0.6.2 / versionCode 19, package com.nexora.app, minSdk 26, targetSdk 36. This supersedes the older 0.6.1 baseline below.
