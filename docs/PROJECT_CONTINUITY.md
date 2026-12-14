@@ -1,5 +1,10 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-13 after 22:21 (America/Sao_Paulo; exact review minute not captured) — standalone crash dialogs
+- Two user screenshots visually verify Windows mGBA 0.10.5 (title FF1&2DAWNOFS) reproduces crash. Dialogs: "Chamada da BIOS não implementada" (recommends official BIOS) and "Jumped to invalid address: 0449D1A4".
+- This confirms an unimplemented BIOS call warning and invalid CPU execution address outside NEXORA; graphics corruption may be a consequence of execution/decompression or memory corruption. Warning could also be a downstream symptom of an earlier invalid control flow. No SWI number or CPU trace yet; do not claim HLE is proven root cause.
+- Priority next test: same ROM, same standalone 0.10.5, clean boot, with known-good user-supplied original GBA BIOS (16 KiB, SHA-1 300c20df6731a33952ded8c436f7f186d25d3492), compare with HLE and capture desktop BIOS/CPU logs if still fails. No distributing proprietary BIOS with NEXORA. If confirmed, design optional validated BIOS import, preserve HLE fallback. Test development build and unmodified ROM as needed. No new APK or gameplay source changes.
+
 ## 2026-12-13 22:21 (America/Sao_Paulo) — standalone mGBA reproduces defect
 - User reports exactly the same error in standalone Windows mGBA using exactly the same BR Final Fantasy I & II Dawn of Souls ROM (previously identified SHA-256 1756df8fd521fbc27e778884ed25114650e98ece673240b6eb67cb3f20c03a94, CRC32 BF81FAD2). Test instructions specified mGBA 0.10.5 and a fresh game without imported save states; standalone version, configuration, and ROM hash not independently rechecked. User previously reported My Boy runs this ROM.
 - This establishes user-reported reproduction outside NEXORA; Android UI/JNI/Bitmap are not necessary to trigger the symptom. Strong evidence of mGBA/ROM compatibility issue, not yet proof of an upstream bug versus translation patch relying on emulator-specific behavior. Do not claim a confirmed fix.
