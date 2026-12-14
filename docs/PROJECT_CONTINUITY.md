@@ -1,5 +1,9 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-13 after 22:21 (America/Sao_Paulo; exact review minute not captured) — second standalone crash screenshot
+- New user screenshot of Windows mGBA 0.10.5 shows "Jumped to invalid address: E0010090", distinct from prior 0449D1A4. No unimplemented-BIOS dialog visible in this screenshot; absence of a visible dialog does not prove absence of warning or effective external BIOS loading.
+- Screenshot title FF1&2DAWNOFS does not distinguish patched BR and unmodified European ROM. Await user clarification of which ROM was tested; do not record unmodified ROM failure or success without confirmation. No code/build changes.
+
 ## 2026-12-13 after 22:21 (America/Sao_Paulo; exact minute not captured) — external BIOS test and matching translation reports
 - User reports identical symptom after downloading/configuring external BIOS in standalone mGBA. BIOS checksum and effective loading not independently confirmed, so HLE-only explanation weakened but not conclusively excluded.
 - FURT translation release thread https://www.romhacking.net.br/index.php?topic=2528.15 posts #19 (2023-09-21) and #26 (2025-04-08) report matching corrupt map and white-screen loop, including on mGBA development 0.11 build 2023-09-16 and other emulators. Post #20 reports success in VBA-M 2.1.6 and GBA.emu 1.5.45. Translation release 1.0 dated 2023-08-22 targets European base CRC32 7C9854C6; exact identity of user patched ROM CRC32 BF81FAD2 with this release remains unverified.
