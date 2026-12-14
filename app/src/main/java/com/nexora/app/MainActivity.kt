@@ -709,7 +709,6 @@ private fun NexoraApp(
     var playHistory by remember { mutableStateOf(PlayHistoryStore.load(context)) }
     val gamesByUri = games.associateBy { it.uri }
     val visibleHistory = playHistory.filter { it.uri in gamesByUri }
-    val lastPlayedUri = visibleHistory.firstOrNull()?.uri
     val startGame: (GameEntry) -> Unit = { game ->
         onPlayGame(game) { status ->
             if (status == 4) {
@@ -725,42 +724,7 @@ private fun NexoraApp(
         Row(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             if (activeGameName == null && !showTouchEditor) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 22.dp, vertical = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 4.dp, height = 38.dp)
-                            .background(NexoraPurple, RoundedCornerShape(4.dp))
-                    )
-                    androidx.compose.foundation.Image(
-                        painter = painterResource(R.drawable.nexora_cat_mascot),
-                        contentDescription = stringResource(R.string.app_name),
-                        modifier = Modifier
-                            .padding(start = 9.dp)
-                            .size(42.dp)
-                    )
-                    Column(modifier = Modifier.padding(start = 10.dp)) {
-                        Text(
-                            text = stringResource(R.string.brand_name),
-                            color = NexoraText,
-                            fontSize = 25.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 4.sp
-                        )
-                        Text(
-                            text = stringResource(R.string.app_tagline),
-                            color = NexoraMuted,
-                            fontSize = 9.sp,
-                            letterSpacing = 2.sp
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Text("●", color = NexoraPink, fontSize = 12.sp)
-                }
+                NexoraApprovedHeader(compact = isLandscape)
             }
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -941,16 +905,19 @@ private fun NexoraApp(
                         )
                     }
                 } else when (selectedTab) {
-                    NexoraTab.HOME -> NexoraHomeScreen(
+                    NexoraTab.HOME -> NexoraApprovedHome(
                         games = games,
-                        featuredGame = games.firstOrNull { it.uri == lastPlayedUri } ?: games.firstOrNull(),
-                        isLastPlayed = lastPlayedUri != null && games.any { it.uri == lastPlayedUri },
+                        history = visibleHistory,
+                        missingGameUris = missingGameUris,
+                        isLoading = isLoadingGame,
+                        onPlay = startGame,
                         onImportGame = {
                             selectedTab = NexoraTab.LIBRARY
                             onImportGame()
                         },
                         onOpenLibrary = { selectedTab = NexoraTab.LIBRARY },
-                        onPlayGame = startGame
+                        onOpenHistory = { selectedTab = NexoraTab.HISTORY },
+                        onUpdateGame = onUpdateGame
                     )
                     NexoraTab.LIBRARY -> LibraryScreen(
                         games = games,
@@ -1015,12 +982,12 @@ private fun NexoraApp(
             }
 
             if (activeGameName == null && !isLandscape && !showTouchEditor) {
-                BottomNavigation(selectedTab = selectedTab, onSelect = { selectedTab = it })
+                NexoraApprovedNavigation(selectedTab.ordinal, false) { selectedTab = NexoraTab.entries[it] }
             }
             }
 
             if (activeGameName == null && isLandscape && !showTouchEditor) {
-                SideNavigation(selectedTab = selectedTab, onSelect = { selectedTab = it })
+                NexoraApprovedNavigation(selectedTab.ordinal, true) { selectedTab = NexoraTab.entries[it] }
             }
         }
     }
@@ -2153,9 +2120,7 @@ private fun LibraryScreen(
             TextButton(onClick = { showCreateFolder = true }) {
                 Text(stringResource(R.string.create_folder), color = NexoraPurple)
             }
-            Button(onClick = onImportGame) {
-                Text(stringResource(R.string.add_games))
-            }
+            NexoraGradientAction(stringResource(R.string.add_games), onImportGame)
         }
 
         OutlinedTextField(
@@ -2532,7 +2497,7 @@ private fun GameLibraryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(NexoraPanel, RoundedCornerShape(14.dp))
+            .nexoraCard(14.dp)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -2559,11 +2524,7 @@ private fun GameLibraryCard(
                 .clip(RoundedCornerShape(10.dp))
                 .clickable(enabled = !selectionMode && !isLoading && !isMissing, onClick = onPlay)
         ) {
-            GameCoverArtwork(
-                gameName = game.name,
-                fallbackLabel = consoleLabel(game.name),
-                modifier = Modifier.fillMaxSize()
-            )
+            NexoraCover(game, Modifier.fillMaxSize())
             if (isMissing) {
                 Box(
                     modifier = Modifier.fillMaxSize().background(Color(0xB5100B18)),
@@ -2598,9 +2559,10 @@ private fun GameLibraryCard(
                 )
             }
         } else {
-            TextButton(onClick = onPlay, enabled = !isLoading && !isMissing, modifier = Modifier.fillMaxWidth()) {
-                Text(if (isMissing) "Arquivo ausente" else stringResource(R.string.load_game), color = if (isMissing) NexoraPink else NexoraPurple, fontSize = 10.sp)
-            }
+            NexoraGradientAction(
+                if (isMissing) "Arquivo ausente" else stringResource(R.string.home_play),
+                onPlay, Modifier.fillMaxWidth(), enabled = !isLoading && !isMissing
+            )
             TextButton(onClick = onRemove, enabled = !isLoading, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.remove), color = NexoraPink, fontSize = 10.sp)
             }
@@ -2886,11 +2848,11 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
         }
         when (selectedCategory) {
             "main" -> {
-                SettingsCategoryCard("🎮", "Controles", "Editor visual, posição e tamanho", NexoraPurple) { selectedCategory = "controls" }
-                SettingsCategoryCard("✦", "Aparência", "Temas e elementos visuais", NexoraPink) { selectedCategory = "appearance" }
-                SettingsCategoryCard("⚡", "Emulação", "Velocidade e desempenho", NexoraPurple) { selectedCategory = "emulation" }
-                SettingsCategoryCard("♫", "Áudio", "Volume e configurações sonoras", NexoraPink) { selectedCategory = "audio" }
-                SettingsCategoryCard("⚙", "Sistema", "Idioma, armazenamento e informações", NexoraPurple) { selectedCategory = "system" }
+                SettingsCategoryCard(NexoraGlyph.GAME, "Controles", "Editor visual, posição e tamanho", NexoraPurple) { selectedCategory = "controls" }
+                SettingsCategoryCard(NexoraGlyph.SPARK, "Aparência", "Temas e elementos visuais", NexoraPink) { selectedCategory = "appearance" }
+                SettingsCategoryCard(NexoraGlyph.SPEED, "Emulação", "Velocidade e desempenho", NexoraPurple) { selectedCategory = "emulation" }
+                SettingsCategoryCard(NexoraGlyph.AUDIO, "Áudio", "Volume e configurações sonoras", NexoraPink) { selectedCategory = "audio" }
+                SettingsCategoryCard(NexoraGlyph.SETTINGS, "Sistema", "Idioma, armazenamento e informações", NexoraPurple) { selectedCategory = "system" }
                 Text(stringResource(R.string.technical_status), color = NexoraPink, fontSize = 10.sp, letterSpacing = 1.5.sp)
                 val statusText = when (nativeStatus) {
                     2 -> stringResource(R.string.native_core_ready)
@@ -2901,7 +2863,7 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                 Text(statusText, color = NexoraMuted, fontSize = 11.sp)
             }
             "controls" -> {
-                SettingsCategoryCard("🎮", "Botões e personalizar", "Abra a tela de jogo para mover e redimensionar cada botão", NexoraPurple, onOpenTouchEditor)
+                SettingsCategoryCard(NexoraGlyph.GAME, "Botões e personalizar", "Abra a tela de jogo para mover e redimensionar cada botão", NexoraPurple, onOpenTouchEditor)
                 Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Opacidade dos controles", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3117,20 +3079,19 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
 }
 
 @Composable
-private fun SettingsCategoryCard(symbol: String, title: String, description: String, accent: Color, onClick: () -> Unit) {
+private fun SettingsCategoryCard(symbol: NexoraGlyph, title: String, description: String, accent: Color, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-            .background(NexoraPanel).border(1.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+        modifier = Modifier.fillMaxWidth().nexoraCard()
             .clickable(onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(symbol, color = accent, fontSize = 24.sp)
+        NexoraDrawGlyph(symbol, accent, Modifier.size(26.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Text(description, color = NexoraMuted, fontSize = 11.sp)
         }
-        Text("›", color = accent, fontSize = 24.sp)
+        NexoraDrawGlyph(NexoraGlyph.ARROW, accent, Modifier.size(18.dp))
     }
 }
 
