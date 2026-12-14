@@ -2561,6 +2561,7 @@ private fun GameLibraryCard(
         ) {
             GameCoverArtwork(
                 gameName = game.name,
+                fallbackLabel = consoleLabel(game.name),
                 modifier = Modifier.fillMaxSize()
             )
             if (isMissing) {
