@@ -162,4 +162,5 @@
     <string name="exit_game_description">Fecha a partida atual e retorna ao NEXORA.</string>
     <string name="history_date_unknown">Data não registrada</string>
     <string name="history_file_missing">Arquivo indisponível</string>
+    <string name="home_collection_console_label">GB · GBC · GBA</string>
 </resources>
