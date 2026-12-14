@@ -5,11 +5,20 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** One record per library URI. Zero means a legacy launch with no recorded date. */
-internal data class PlayHistoryEntry(val uri: String, val lastPlayedAt: Long)
+internal data class PlayHistoryEntry(val uri: String, val lastPlayedAt: Long, val playedMillis: Long = 0L)
 
 internal fun recordGameLaunch(
     history: List<PlayHistoryEntry>, uri: String, timestamp: Long
-): List<PlayHistoryEntry> = listOf(PlayHistoryEntry(uri, timestamp)) + history.filterNot { it.uri == uri }
+): List<PlayHistoryEntry> = listOf(PlayHistoryEntry(uri, timestamp, history.firstOrNull { it.uri == uri }?.playedMillis ?: 0L)) + history.filterNot { it.uri == uri }
+
+internal fun addPlayedDuration(history: List<PlayHistoryEntry>, uri: String, durationMillis: Long): List<PlayHistoryEntry> {
+    if (durationMillis <= 0L) return history
+    return history.map { entry ->
+        if (entry.uri != uri) entry else entry.copy(
+            playedMillis = entry.playedMillis + durationMillis.coerceAtMost(Long.MAX_VALUE - entry.playedMillis)
+        )
+    }
+}
 
 internal object PlayHistoryStore {
     private const val PREFS = "nexora_home"
@@ -29,7 +38,7 @@ internal object PlayHistoryStore {
                 for (i in 0 until array.length()) {
                     val entry = array.optJSONObject(i) ?: continue
                     val uri = entry.optString("uri")
-                    if (uri.isNotBlank()) add(PlayHistoryEntry(uri, entry.optLong("lastPlayedAt", 0L)))
+                    if (uri.isNotBlank()) add(PlayHistoryEntry(uri, entry.optLong("lastPlayedAt", 0L), entry.optLong("playedMillis", 0L).coerceAtLeast(0L)))
                 }
             }.distinctBy { it.uri }
         }.getOrDefault(emptyList())
@@ -38,7 +47,7 @@ internal object PlayHistoryStore {
     fun save(context: Context, history: List<PlayHistoryEntry>) {
         val array = JSONArray()
         history.forEach { entry ->
-            array.put(JSONObject().put("uri", entry.uri).put("lastPlayedAt", entry.lastPlayedAt))
+            array.put(JSONObject().put("uri", entry.uri).put("lastPlayedAt", entry.lastPlayedAt).put("playedMillis", entry.playedMillis))
         }
         val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY, array.toString())
