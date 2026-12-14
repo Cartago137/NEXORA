@@ -1233,6 +1233,8 @@ private fun PlayerScreen(
             // The GBA runs at 16,777,216 / 280,896 Hz (about 59.7275 FPS).
             // Matching the hardware cadence prevents gradual audio/video drift.
             val targetFrameNanos = 16_742_706L
+            var diagnosticFrame = 0L
+            val diagnosticReadback = IntArray(videoWidth * videoHeight)
 
             while (isActive) {
                 // Keep Android audio consumption in step with emulation speed.
@@ -1264,6 +1266,19 @@ private fun PlayerScreen(
                             // Keep pixel conversion/copying off the UI thread.
                             synchronized(frameLock) {
                                 frameBitmap.setPixels(pixelBuffer, 0, videoWidth, 0, 0, videoWidth, videoHeight)
+                                diagnosticFrame++
+                                if (diagnosticFrame == 1L || diagnosticFrame % 120L == 0L) {
+                                    frameBitmap.getPixels(diagnosticReadback, 0, videoWidth, 0, 0, videoWidth, videoHeight)
+                                    var inputHash = 0x811c9dc5.toInt()
+                                    var bitmapHash = 0x811c9dc5.toInt()
+                                    var mismatches = 0
+                                    for (i in diagnosticReadback.indices) {
+                                        inputHash = (inputHash xor pixelBuffer[i]) * 16777619
+                                        bitmapHash = (bitmapHash xor diagnosticReadback[i]) * 16777619
+                                        if (pixelBuffer[i] != diagnosticReadback[i]) mismatches++
+                                    }
+                                    Log.i("NEXORA", "BITMAP_DIAG frame=$diagnosticFrame input=${inputHash.toUInt().toString(16)} bitmap=${bitmapHash.toUInt().toString(16)} mismatch=$mismatches")
+                                }
                             }
                         }
                         success
