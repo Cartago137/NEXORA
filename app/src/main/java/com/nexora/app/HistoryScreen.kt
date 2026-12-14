@@ -75,6 +75,8 @@ internal fun HistoryScreen(
                     val date = Date(entry.lastPlayedAt)
                     "${dateFormat.format(date)} · ${timeFormat.format(date)}"
                 } else stringResource(R.string.history_date_unknown)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val coverSize = (maxWidth * 0.32f).coerceIn(76.dp, 118.dp)
                 Row(
                     modifier = Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(18.dp))
@@ -87,7 +89,7 @@ internal fun HistoryScreen(
                     GameCoverArtwork(
                         gameName = game.name,
                         fallbackLabel = consoleLabel(game.name),
-                        modifier = Modifier.size(76.dp).clip(RoundedCornerShape(12.dp))
+                        modifier = Modifier.size(coverSize).clip(RoundedCornerShape(12.dp))
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(consoleLabel(game.name), color = NexoraPink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -101,6 +103,7 @@ internal fun HistoryScreen(
                             Text(stringResource(R.string.home_play))
                         }
                     }
+                }
                 }
             }
         }
