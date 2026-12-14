@@ -202,6 +202,12 @@ private fun ApprovedHero(game:GameEntry,entry:PlayHistoryEntry?,enabled:Boolean,
                         Text("Última vez: $date",color=NexoraMuted,fontSize=11.sp)
                     }
                 }
+                playedTimeLabel(entry?.playedMillis ?: 0L)?.let { duration ->
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        NexoraDrawGlyph(NexoraGlyph.CLOCK,NexoraMuted,Modifier.size(14.dp))
+                        Text("Tempo registrado: $duration",color=NexoraMuted,fontSize=11.sp,lineHeight=14.sp)
+                    }
+                }
                 if(missing) Text("Arquivo indisponível",color=NexoraPink,fontSize=11.sp)
                 Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically) {
                     NexoraGradientAction(if(entry!=null) "Continuar" else "Jogar",onPlay,Modifier.weight(1f),enabled,play=true)
@@ -251,7 +257,7 @@ private fun ApprovedTile(game:GameEntry,width:Dp,recent:Boolean,missing:Boolean,
         .clickable(enabled=!missing && !isLoading,role=Role.Button,onClick=onPlay)
         .semantics {contentDescription=game.name},verticalArrangement=Arrangement.spacedBy(4.dp)) {
         // Square art area preserves full GBA boxes; tall covers are fitted without cropping.
-        NexoraCover(game,Modifier.fillMaxWidth().aspectRatio(1f),platform=true)
+        NexoraCover(game,Modifier.fillMaxWidth().aspectRatio(if(recent) 1.35f else 1f),platform=true)
         Text(game.name.substringBeforeLast('.'),color=NexoraText,fontSize=11.sp,lineHeight=14.sp,fontWeight=FontWeight.Bold,maxLines=2,overflow=TextOverflow.Ellipsis)
         if(missing) Text("Arquivo indisponível",color=NexoraPink,fontSize=10.sp)
     }
