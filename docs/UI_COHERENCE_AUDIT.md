@@ -1,0 +1,20 @@
+# NEXORA — auditoria de coerência visual e Histórico
+
+Data: 13/12/2026, 22:46 (Brasília). Base: ebb136a8f497166039dff50fc14e95ea1144f05e, branch test/ff-frame-diagnostics-0.6.3, baseline 0.6.3/code20 reportada pelo usuário. Auditoria estática dos arquivos MainActivity.kt, HomeScreen.kt, GameArtwork.kt, GameLibrary.kt, recursos de texto e Gradle; não equivale a inspeção visual no aparelho, auditoria completa de segurança ou teste de execução.
+
+## Achados
+- MainActivity.kt tinha 3.243 linhas e mistura launcher, biblioteca, link, controles, jogo, configurações e navegação. HomeScreen.kt contém a Home ativa, mas MainActivity.kt mantém outra HomeScreen não usada pela rota atual.
+- Home ativa e demais abas definiam paletas distintas; MaterialTheme não recebia esquema de cores próprio. Margens 20/16/22/24 dp e diferentes títulos, raios e ações. Identidade de referência: Home ativa, não a Home antiga. Preservar mascote, navegação inferior e rail direito (76 dp), controles e estrutura geral.
+- Biblioteca usa grid fixo 3/5 colunas com scroll interno de altura limitada dentro de Column rolável, textos de 8–11 sp e diversas ações por cartão. Rever acessibilidade, densidade e rolagem em etapa própria.
+- Histórico era EmptyScreen incondicional; somente last_played_uri persistia em nexora_home, sem data. Corrigir primeiro.
+- Configurações combinam símbolos Unicode e emoji, cartões 16 dp e controles Material padrão; categorias e textos em parte hardcoded. nativeStatus=-1 é passado fixamente ao launcher, então status técnico não comprova estado real do núcleo. Ajustar diagnóstico e internacionalização separadamente.
+- Home rotulava jogo GB/GBC como GBA. GameArtwork usa catálogo GBA, aliases por nome e ContentScale.Fit; catálogo não cobre todos os jogos, e moldura quadrada nem sempre acompanha proporção da arte. Downloads usam readBytes antes do limite de 8 MiB; não é validação prévia de tamanho. Rever concorrência/cache e catálogo em etapa futura. Sem afirmar que capas foram verificadas na rede.
+- Gameplay: 5 arquivos de slots definidos em código e migração legada para slot 1; validar uso real, persistência e link cable em aparelho. Não mexer no núcleo nesta etapa.
+
+## Implementação inicial
+- NexoraTheme.kt: paleta da Home compartilhada, darkColorScheme, cabeçalho reutilizável, margens 20 dp e identificação por extensão. Home preserva estrutura/gradientes; Biblioteca, Configurações e Histórico partilham cabeçalhos/margens. Cores usadas por alguns elementos de gameplay também passam a vir da paleta comum; layout e sprites não modificados.
+- PlayHistory.kt: persistência local por URI, ordem de abertura bem-sucedida, atualização sem duplicar, migração da única URI antiga sem inventar data. Registros de ROM removida da biblioteca ficam ocultos, não apagados; podem reaparecer se a mesma URI for importada. Não registrar abertura nativa que retorna status diferente de 4; não significa que a sessão chegou a um frame jogável.
+- HistoryScreen.kt: capa compartilhada, título, plataforma, data/hora local, botão Jogar e indicação de arquivo indisponível; estado vazio com acesso à biblioteca. Home consulta a mesma lista de lançamentos. Não há duração de sessão, métricas ou reconstrução do histórico anterior.
+- PlayHistoryTest.kt: quatro testes unitários adicionados, ainda não executados.
+- Critérios de aceite: importar dois jogos, abrir A/B/A, confirmar A/B sem duplicação; reiniciar e verificar ordem; conferir Home; tentar ROM inválida e garantir ausência de registro novo; remover da biblioteca e conferir ocultação; migrar last_played_uri sem data falsa; testar portrait/landscape, GB/GBC/GBA, capas sem corte, menus e cinco slots. Compilar e verificar APK assinada conforme gate antes de distribuir.
+- Pendências: ícones consistentes, escala tipográfica/toques, cards e espaçamentos mais profundos, scroll adaptativo, estados de loading/error na Home, diagnóstico de configurações, catálogo/cache e extração de componentes. Não aplicar redesign geral sem teste visual.

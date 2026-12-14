@@ -1,5 +1,83 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-13 22:54:58 (America/Sao_Paulo; artifact creation timestamp) — 0.6.4 signed candidate built and inspected
+- PR #50, branch feature/history-ui-coherence, built source commit 17f96eb6533bffacfa4e411b7ce79b0272b71da3. Actions run 49194513410 succeeded; JVM unit tests, debug build, persistent signing key preparation, signed Release build and artifact upload all succeeded.
+- Release artifact 16710241049, nexora-release-apk, not expired; downloaded ZIP SHA-256 4b240f7a1fbd7741ca505fa287c0258ed727630f2ac75416f9149e2c9e46fa4f matches Actions digest. Extracted app-release.apk SHA-256 0de1a047fdf7774e392582d13bdc0d2d5950bc068c8dfd1cf4d8f1c1c18adda4. Parsed APK manifest: com.nexora.app, versionName 0.6.4, versionCode 21, ABIs arm64-v8a/x86_64. Extracted v2 certificate SHA-256 c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc matches actual 0.6.3 artifact. Full cryptographic apksigner verification unavailable in current runtime; device installation and visual/history regression tests pending. 0.6.3 remains last user-reported installed baseline until 0.6.4 installation confirmed.
+- This candidate includes functional History and initial shared theme, NOT the newly approved reference image redesign. New design code NexoraReferenceDesign.kt is separate and not integrated. Do not merge or publish public release.
+- Download: https://github.com/Cartago137/NEXORA/actions/runs/49194513410/artifacts/16710241049
+
+## 2026-12-13 22:50 (America/Sao_Paulo; approximate) — prepare 0.6.4 candidate
+- User authorized continuation. Verified previous CI run 49186791080 on source 9ee096338a0c2c831858ed11cb8e7e934fcdf785 completed successfully, unit tests/debug/release/upload steps passed, release artifact 16706067985 not expired and successfully downloaded.
+- Inspected actual APK from ZIP: com.nexora.app, 0.6.3/code20, arm64-v8a and x86_64, SHA-256 3eded49d3633b104b6c0873d7126b5a6cc781c5d051cac379e1e8325b6aedb12; extracted APK v2 signer certificate SHA-256 c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc matches historical certificate. Extraction is not full cryptographic verification; installed device certificate not independently read. User reports testing 0.6.3.
+- Candidate branch feature/history-ui-coherence, version 0.6.4/code21 bump commit 2c7575062624e8d97e6ca3100669f79f3193d423. Preserves same application ID, signing configuration and ABIs. History and shared UI changes documented below. Pending candidate CI and actual artifact inspection, device tests. No merge or publication; keep draft.
+
+## 2026-12-13 22:46 (America/Sao_Paulo) — resume development; UI coherence and History
+- User clarified alternative working Final Fantasy ROM is also Portuguese; prior entries assuming it was unmodified are superseded. Exact alternate patch/checksum unknown. Original problematic BR ROM remains a known non-blocking compatibility limitation.
+- User requested audit of visual coherence across tabs before starting History. Created feature/history-ui-coherence from exact ebb136a8f497166039dff50fc14e95ea1144f05e on test/ff-frame-diagnostics-0.6.3 (latest reported installed 0.6.3/code20; actual device/artifact identity still pending verification). No merge or release.
+- Static audit in docs/UI_COHERENCE_AUDIT.md. Shared Home palette/theme/heading and margins; actual persistent History implemented on successful native load, legacy last URI migrated with unknown date; Home uses same records. MainActivity/HomeScreen/strings updated; tests added. No native core, save format, control layout or mascot changes. Some shared gameplay colors may change via theme.
+- Source commits cbaa559d9789baaef03ea82523b5233178a383a7, 8607deda89b86df20755dd6cd09adbf93cfe00f2, 2286a9f41c99946fabd03a982eed8236f3c3c60f, f6469970713dc3936a9d208b33b9eea06c45729f, af94c2acc1fe265d47cef890bc912675ecbbe91c, 08bd36ce93d6e8189628e19f67f58fb98d5b2d3c, 559786f81dd04e534e874123cb1a8a7136c6fa3b, 730ff46f12dab8d2bbd2624ba5870a1007a7e0d0, 4a68562f3112bd12186a47fe2f1434a55f56d03f.
+- Source-only candidate, version remains 0.6.3/code20; not an APK update. Build/unit tests and device visual/regression validation pending. Before next APK, follow gate and bump above confirmed installed version. Preserve draft PR #49. No claim of tested fix.
+
+## 2026-12-13 evening (America/Sao_Paulo; exact minute not captured) — user decision: defer translated Final Fantasy incompatibility
+- User explicitly authorizes ignoring/deprioritizing translated Final Fantasy I & II BR incompatibility after unmodified ROM succeeded in standalone mGBA. Treat as known compatibility limitation, unresolved root cause, non-blocking for NEXORA development. No further targeted BIOS, ROM patch, CPU or renderer experiments unless user reopens investigation.
+- Retain mGBA and preserve all diagnostics in draft PR #49. Resume general development priorities, including History not updating and verification of five save-state slots. Before any new APK, follow build gate, verify latest user-installed baseline (reported 0.6.3/code20), signing identity, feature set and actual downloadable artifact. Do not merge draft diagnostic branches or compile an APK merely to close this investigation. No code/build changes in this entry.
+
+## 2026-12-13 evening (America/Sao_Paulo; exact minute not captured) — unmodified ROM comparison succeeds
+- User confirms unmodified ROM works in standalone mGBA after being instructed to test European original with same configuration. Region, checksum and effective external BIOS loading not independently verified. Translated BR ROM (previously recorded SHA-256 1756df8fd521fbc27e778884ed25114650e98ece673240b6eb67cb3f20c03a94, CRC32 BF81FAD2) fails both NEXORA and standalone mGBA 0.10.5, but user reports success in My Boy.
+- Compatibility issue isolated to translated ROM versus mGBA in tested conditions; exact patch identity, faulting instruction and root cause still unknown. No evidence justifying renderer/UI changes or replacement of mGBA. Do not claim all ROMs work or that translation alone is definitively defective.
+- Next: identify patch release and base checksum, investigate patch changes and compare behavior on latest development mGBA and original hardware if available. Test unmodified ROM in NEXORA as regression control when practical. Keep 0.6.3/code20 user-reported baseline and PR #49 draft; no new APK or gameplay code modifications.
+
+## 2026-12-13 — clarification of second crash (Brasilia evening; exact minute unavailable)
+- User confirms screenshot with invalid address E0010090 was from translated BR ROM, not original European ROM. Original unmodified ROM comparison remains pending. External BIOS effective loading not independently verified. No APK or gameplay code changes.
+
+## 2026-12-13 after 22:21 (America/Sao_Paulo; exact review minute not captured) — second standalone crash screenshot
+- New user screenshot of Windows mGBA 0.10.5 shows "Jumped to invalid address: E0010090", distinct from prior 0449D1A4. No unimplemented-BIOS dialog visible in this screenshot; absence of a visible dialog does not prove absence of warning or effective external BIOS loading.
+- Screenshot title FF1&2DAWNOFS does not distinguish patched BR and unmodified European ROM. Await user clarification of which ROM was tested; do not record unmodified ROM failure or success without confirmation. No code/build changes.
+
+## 2026-12-13 after 22:21 (America/Sao_Paulo; exact minute not captured) — external BIOS test and matching translation reports
+- User reports identical symptom after downloading/configuring external BIOS in standalone mGBA. BIOS checksum and effective loading not independently confirmed, so HLE-only explanation weakened but not conclusively excluded.
+- FURT translation release thread https://www.romhacking.net.br/index.php?topic=2528.15 posts #19 (2023-09-21) and #26 (2025-04-08) report matching corrupt map and white-screen loop, including on mGBA development 0.11 build 2023-09-16 and other emulators. Post #20 reports success in VBA-M 2.1.6 and GBA.emu 1.5.45. Translation release 1.0 dated 2023-08-22 targets European base CRC32 7C9854C6; exact identity of user patched ROM CRC32 BF81FAD2 with this release remains unverified.
+- Strong external corroboration of translation/emulator compatibility problem, not proof of exact root cause or confirmed patch fix. Next compare unmodified European ROM from user's lawful copy, then verify translation patch identity and compare CPU/memory behavior if needed. Do not replace mGBA, bundle BIOS, modify gameplay code or compile speculative APK. Maintain draft PR #49; no new build.
+
+## 2026-12-13 after 22:21 (America/Sao_Paulo; exact review minute not captured) — standalone crash dialogs
+- Two user screenshots visually verify Windows mGBA 0.10.5 (title FF1&2DAWNOFS) reproduces crash. Dialogs: "Chamada da BIOS não implementada" (recommends official BIOS) and "Jumped to invalid address: 0449D1A4".
+- This confirms an unimplemented BIOS call warning and invalid CPU execution address outside NEXORA; graphics corruption may be a consequence of execution/decompression or memory corruption. Warning could also be a downstream symptom of an earlier invalid control flow. No SWI number or CPU trace yet; do not claim HLE is proven root cause.
+- Priority next test: same ROM, same standalone 0.10.5, clean boot, with known-good user-supplied original GBA BIOS (16 KiB, SHA-1 300c20df6731a33952ded8c436f7f186d25d3492), compare with HLE and capture desktop BIOS/CPU logs if still fails. No distributing proprietary BIOS with NEXORA. If confirmed, design optional validated BIOS import, preserve HLE fallback. Test development build and unmodified ROM as needed. No new APK or gameplay source changes.
+
+## 2026-12-13 22:21 (America/Sao_Paulo) — standalone mGBA reproduces defect
+- User reports exactly the same error in standalone Windows mGBA using exactly the same BR Final Fantasy I & II Dawn of Souls ROM (previously identified SHA-256 1756df8fd521fbc27e778884ed25114650e98ece673240b6eb67cb3f20c03a94, CRC32 BF81FAD2). Test instructions specified mGBA 0.10.5 and a fresh game without imported save states; standalone version, configuration, and ROM hash not independently rechecked. User previously reported My Boy runs this ROM.
+- This establishes user-reported reproduction outside NEXORA; Android UI/JNI/Bitmap are not necessary to trigger the symptom. Strong evidence of mGBA/ROM compatibility issue, not yet proof of an upstream bug versus translation patch relying on emulator-specific behavior. Do not claim a confirmed fix.
+- Next discriminating tests: verify standalone version and ROM hash; test same ROM on official development build and compare an unmodified original ROM of the corresponding region if legally available, keeping separate saves. Investigate upstream issues/commits and HLE BIOS/CPU/PPU behavior if still reproducible. No new APK or source changes; preserve 0.6.3 candidate, PR #49 draft and all user saves.
+
+## 2026-12-13 22:08 or later (America/Sao_Paulo; video filename time, exact review minute not captured) — matching test video reviewed
+- User supplied WhatsApp Video 2026-12-13 at 22.08.28.mp4, duration 70.13s, 382x850 compressed video. Starts with previous white game screen, returns to launcher and opens NEXORA again. Fresh game startup around video 11–12s, character creation through ~33s, scene transition ~35–38s, corrupt repeating tiles with character sprites visible ~39–46s, pale transition ~47–48s, visually near-white game viewport ~49s through end. NEXORA controls remain visible.
+- Approximate alignment with targeted log: fresh ROM load 22:00:21.774, stationary native hash begins 22:00:58.473 (36.7s after load), consistent with near-white transition around video 49s. Exact synchronization not established; video compressed and lacks continuous clock. Pixel sample of central viewport after 49s averages near RGB 249, not proof of exact native values. Native white counter only counts ARGB 0xFFFFFFFF, so white=0 does not exclude near-white output. Hashes do not establish exact framebuffer content.
+- CMake and native bridge re-read: pinned mGBA 0.10.5 commit 26b7884bc25a5933960f3cdcd98bac1ae14d42e2; 32-bit conversion extracts low-byte R, G, B, forces opaque alpha. No code changes. Stronger evidence of core/native execution issue, not yet proven upstream mGBA defect. Next discriminating test: exact same BR ROM in standalone mGBA 0.10.5 on PC, fresh boot without importing NEXORA save states, then compare current upstream stable if necessary. Keep user saves intact; no new APK until diagnosis advances.
+
+## 2026-12-13 22:01:24 (America/Sao_Paulo; last log timestamp) — targeted 0.6.3 capture
+- User supplied nexora-final.txt, filtered NEXORA tag. 29 FRAME_DIAG and 29 BITMAP_DIAG samples across two process IDs; all mismatch=0. Fresh process PID 9645 loaded ROM and battery save at 22:00:21.774–21.836; first frame completed and 60-frame milestone logged.
+- Fresh process frame 2160 at 22:00:58.473 through frame 3120 at 22:01:24.849: nine sampled frames share raw=fe4bcaa5, argb=jni=9f9d18b5, matching Bitmap, white=0. Native sampled image hash is stationary for at least 26.376s despite runFrame returning. Core duration rises from 7.275ms at frame 2040 to 30.955ms at 2160; subsequent samples 21.537–33.316ms. Sampling interval grows from about 2s to about 3s. Strong evidence of upstream framebuffer stagnation; not proof of exact mGBA CPU/PPU or frontend configuration cause. White=0 contradicts assuming the native frame is fully white; simultaneous video not yet received, and hashes do not independently verify conversion or Canvas presentation.
+- Next: receive matching video if recorded; compare exact ROM in reference mGBA 0.10.5 and a current stable version, review core configuration and native execution. Preserve installed baseline 0.6.3/code20 (user report, exact package metadata/artifact still pending verification). No new APK, merge or gameplay changes.
+
+## 2026-12-13 21:50–21:54 (America/Sao_Paulo) — user test evidence for 0.6.3 candidate, PR #49
+- User reports 0.6.3 installed and same Final Fantasy corruption persists; new diagnostic tags present in logcat, supporting use of instrumented build. Exact installed version/code and signed artifact identity not independently verified yet; expected 0.6.3/code20. Do not fall back to 0.6.2 when building next candidate.
+- Logcat 21:49:53–21:51:55: 44 FRAME_DIAG and 44 BITMAP_DIAG samples, all mismatch=0 within each stage. Native dimensions 240x160, pitch 256, color_t 4 bytes. Core frame count reaches 5160, Kotlin count restarts during capture; do not align counters by frame number after restart. No evidence of JNI or Bitmap copy mismatch in sampled frames.
+- Separate 52-second video (status bar 21:53): title and character creation normal, intro around 36s, repeated corrupt tiles around 39s, vertical lines around 42s, white screen from approximately 45s. Controls remain visually intact. This video is not time-aligned with the prior logcat; cannot conclude that native framebuffer was white at the moment shown. Hash checks do not validate color conversion correctness, GPU presentation, or game execution.
+- Next: capture targeted log and video simultaneously, verify installed version via dumpsys, compare exact ROM in reference mGBA 0.10.5, investigate core configuration/BIOS and native output before new speculative fixes. No new APK or gameplay modifications; retain draft PR and saves.
+
+## 2026-12-13 — 0.6.3 diagnostic instrumentation (Brasilia evening; exact minute not captured)
+- Branch test/ff-frame-diagnostics-0.6.3; installed baseline 0.6.2/code19 confirmed via ADB.
+- Native instrumentation commit c066e97e2d362c199a0bd8ad541c70f755e772a9; Android Bitmap readback commit 1c7f82b6335a8d6008d4bfa7c3f6c4004853c9b1; version bump e48742fcdffcbf7ed560802318c18b21dca15148.
+- FRAME_DIAG and BITMAP_DIAG log first frame and every 120 frames, hashes and mismatch counts; native logs pitch, color size, white pixel count and core duration. Hashes alone do not prove correct color conversion or actual screen presentation. BIOS effective configuration and reference mGBA reproduction remain pending.
+- No intentional save, UI, history or emulator configuration changes. CI, signed artifact verification and device test pending. Do not merge or claim a fix.
+
+## Current authoritative device baseline — 2026-12-13 21:34 or later (America/Sao_Paulo; exact confirmation minute not captured)
+
+- ADB dumpsys confirmed installed NEXORA 0.6.2 / versionCode 19, package com.nexora.app, minSdk 26, targetSdk 36. This supersedes the older 0.6.1 baseline below.
+- Associated candidate source: 699e9965236a1e48a496ddb9e92fdc1adb4024ed, draft PR #48; run 47714551730, artifact 16015405052. Installed certificate not independently re-read today.
+- User reports persistent Final Fantasy corruption; logcat captured 2026-12-13 at 21:31 shows ROM/core/save initialization and first runFrame/copy completed. No proof of corruption origin. HLE BIOS change did not resolve reported symptom.
+- Next candidate planned 0.6.3 / code 20, diagnostic instrumentation only: compare native framebuffer, conversion/JNI and Android presentation, verify effective BIOS and stride; reference mGBA reproduction pending. No new build or code fix yet. Preserve saves and mascot; keep PR draft.
+
 ## MANDATORY RELEASE / APK BUILD GATE — READ BEFORE EVERY NEW COMPILATION
 
 - **Continuity update:** 2026-12-06 19:13:14 America/Sao_Paulo (UTC−3); committed as `0d54738896633fe1440c1d212d72e8bb860a484b` on `beta/0.6.0`.
@@ -18,20 +96,67 @@ Before starting any APK compilation intended for the user:
 8. Do not deliver a Debug APK when the user needs an update-installable Release APK. Do not tell the user to uninstall their existing app to work around a rejected update; preserve app data and saves.
 9. If the latest installed APK, version metadata, source branch, or signing identity cannot be verified, stop before creating a release build and resolve the uncertainty first.
 
-### Current confirmed installation baseline — user supplied 2026-12-06
+### Current confirmed installation baseline — user tested 2026-12-06
 
-- **User-confirmed latest version:** NEXORA **0.6.0**, `versionCode = 17`.
-- **Source commit associated with that version:** `1549a153b8e29743ff1516543828a4f8ff7799bb`.
-- **Branch:** `beta/0.6.0`; draft PR #44; not merged.
-- **Evidence:** user supplied the prior Release artifact ZIP in this conversation; the corresponding commit changes `app/build.gradle.kts` from 0.5.2 / code 16 to 0.6.0 / code 17.
-- **Important correction:** an experimental APK 0.3.1 / code 4 was mistakenly built from `fix/video-frame-synchronization` and was rejected by the user's Android device as an invalid package. It is **not** a valid baseline or update candidate. Do not repeat that branch/version selection.
-- **Next build rule:** any candidate intended to update this installation must be based on the 0.6.0 beta line (or a demonstrably newer user-confirmed line), retain its existing features, and use `versionCode >= 18` (strictly greater than 17).
-- **Icon audit:** the 0.3.1 experimental branch lacked launcher icon resources and manifest icon declarations. Before the next release build, inspect the 0.6.0 beta's icon resources/manifest and preserve its cat mascot icon.
-- **Signing:** the 0.3.1 workflow ran the persistent-key preparation and signed-Release steps successfully, but no direct certificate comparison with the user's installed 0.6.0 APK was completed. Signing identity compatibility remains to be verified; do not claim it is identical without certificate evidence.
-- **Device status:** Android rejected the 0.3.1 experimental APK with “Como o pacote parece ser inválido, o app não foi instalado.” Do not infer the exact rejection cause solely from that generic message.
+- **User-confirmed latest installed version:** NEXORA **0.6.1**, `versionCode = 18`.
+- **Source commit associated with the installed build:** `e21d0dcd95d20691331b5096a440b6eed69b7cbc` on `fix/final-fantasy-framebuffer-0.6.1` (PR #47, draft).
+- **Evidence:** user installed 0.6.1 and reported the app works, but Final Fantasy I & II still has the exact same graphical corruption.
+- **Signing certificate SHA-256:** `c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc`; the 0.6.1 candidate was independently checked against the user-provided 0.6.0 APK certificate.
+- **Next update rule:** candidate must retain the complete 0.6.1 feature set and use `versionCode >= 19`.
+- **Launcher icon:** the 0.6.1 candidate inherits the adaptive cat mascot resources and manifest references from the 0.6.0 beta.
+- **Rejected historical build:** 0.3.1 / code 4 is obsolete and must never be used as a baseline.
+- **Current device result:** synchronization-only 0.6.1 did not fix Final Fantasy graphics. Do not call PR #47 a successful game fix; it remains draft.
 
 ---
 
+
+
+
+## Latest worklog — Final Fantasy HLE BIOS A/B diagnostic candidate 0.6.2
+
+- **Timestamp:** 2026-12-06 20:04 America/Sao_Paulo (UTC−3).
+- **Stage:** user-requested installable diagnostic build after 0.6.1 failed to change the exact Final Fantasy I & II graphics symptom.
+- **Baseline read before build:** user-confirmed installed 0.6.1 / versionCode 18, source commit `e21d0dcd95d20691331b5096a440b6eed69b7cbc`; certificate SHA-256 `c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc`.
+- **Branch:** `test/ff1-2-hle-bios-0.6.2`, created from PR #47 head `28528730694c509ef8b46f4384adb7b546135b0a` (includes the 0.6.1 framebuffer synchronization change and all existing beta features).
+- **Candidate:** NEXORA 0.6.2 / `versionCode = 19`; `applicationId = com.nexora.app`; ABIs `arm64-v8a`, `x86_64`.
+- **Single experimental change:** enable the mGBA BIOS boot path (`useBios=true`, `skipBios=false`) to test the built-in HLE BIOS path when no external BIOS file is supplied. This is an A/B diagnostic hypothesis, not a proven fix. No pixel conversion, renderer, stride, controls, saves, library or UI changes.
+- **Preservation:** no ROM, battery-save or Save State files are modified. Keep the installed app and update in place.
+- **PR:** pending creation against `beta/0.6.0`; do not merge.
+- **CI/artifact/signing/device result:** pending; after CI, verify version metadata, mascot icon, ABIs and certificate against the fingerprint above. Physical test pending.
+
+## Previous worklog — 0.6.1 framebuffer candidate build completed
+
+- **Timestamp:** 2026-12-06 19:49 America/Sao_Paulo (UTC−3).
+- **Branch / source commit:** `fix/final-fantasy-framebuffer-0.6.1` / `e21d0dcd95d20691331b5096a440b6eed69b7cbc`.
+- **Candidate:** NEXORA 0.6.1, `versionCode = 18`, `applicationId = com.nexora.app`, `minSdk = 26`, ABIs `arm64-v8a` and `x86_64`; settings read from `app/build.gradle.kts` at the exact source commit.
+- **GitHub Actions:** run `47709261260`, job `146270881607`; JVM unit tests, Debug build, persistent signing preparation, signed Release build and artifact upload all completed successfully.
+- **Release artifact:** artifact ID `16012981711`, `nexora-release-apk`; downloaded as `nexora-0.6.1-release.zip`. APK SHA-256: `7e54bfff19b1f7b852fc6a6b11b62977a98eff41c3842649b5e51a734736d94a`.
+- **Signing comparison:** APK v2 signing certificate SHA-256 independently extracted from the generated APK is `c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc`, exactly matching the fingerprint recorded from the user's 0.6.0 APK. This verifies update-signature compatibility.
+- **Launcher resources:** source contains adaptive launcher icons `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml`, foreground `drawable/nexora_cat_mascot.xml`; manifest references `@mipmap/ic_launcher` and `@mipmap/ic_launcher_round`. The 0.3.1 experimental build did not have these. The 0.6.1 candidate inherits the 0.6.0 icon resources.
+- **PR:** #47 remains open/draft, base `beta/0.6.0`; not merged.
+- **Validation status:** CI/build/signing/artifact checks passed. Physical-device install, icon display, exact Final Fantasy ROM graphics, and Pokémon FireRed/save regression remain untested. Do not mark Final Fantasy issue resolved until user reports the in-game result.
+- **Delivery note:** candidate is now safe to test as an update over 0.6.0 from the signing-certificate and versionCode checks; keep existing app installed and do not uninstall.
+- **Issue:** #45 remains open; the framebuffer race fix is plausible but not yet confirmed as the complete root cause.
+
+---
+
+## Latest worklog — Final Fantasy framebuffer synchronization candidate
+
+- **Timestamp:** 2026-12-06 19:30 America/Sao_Paulo (UTC−3).
+- **Stage:** investigate Final Fantasy I & II (BR) graphics corruption using the confirmed 0.6.0 product baseline; prepare a narrowly scoped presentation-layer correction.
+- **Repository / branch:** `Cartago137/NEXORA` / `fix/final-fantasy-framebuffer-0.6.1`, based on `beta/0.6.0` HEAD `1bacf0c42a61593a7a4f9737f35198e55fea98f7`.
+- **Candidate version:** `0.6.1`, `versionCode = 18`; existing user baseline remains 0.6.0 / 17 until a new build is installed and confirmed.
+- **Code change:** `MainActivity.kt` now uses one shared monitor for `Bitmap.setPixels` writes and Compose `Canvas.drawImage` reads. This addresses the concrete unsynchronized mutable-Bitmap access found in the 0.6.0 source. Native pixel conversion, mGBA configuration, BIOS flags, dimensions and 256-pixel native pitch are intentionally unchanged.
+- **Root-cause confidence:** this is a concrete race and plausible presentation-layer cause, not yet proven to be the cause of the repeated tile corruption. Do not mark Final Fantasy as fixed before the exact ROM is retested on the user's phone.
+- **mGBA history check:** issue #1711 described corruption with the OpenGL renderer and was fixed in mGBA 0.9.0 through interruptible HLE BIOS calls. NEXORA pins mGBA 0.10.5 and compiles the software renderer. Therefore the old issue is not direct evidence for changing BIOS flags or renderer configuration in this project.
+- **ROM identity:** exact user ROM SHA-256 `1756df8fd521fbc27e778884ed25114650e98ece673240b6eb67cb3f20c03a94`, CRC32 `BF81FAD2`; user confirmed it runs normally in My Boy.
+- **Signing evidence:** the user-provided 0.6.0 APK certificate SHA-256 is `c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc`. The rejected 0.3.1 APK has the same certificate fingerprint, so certificate mismatch was not the cause of that rejection; its versionCode 4 was below the installed 17. Compare the new candidate APK certificate to this exact fingerprint before delivery.
+- **Build gate:** read this document before compilation; verify candidate branch/HEAD and version metadata; CI, artifact metadata and signing comparison pending. The Android workflow triggers PRs targeting `beta/0.6.0`.
+- **PR:** #47 (draft, open), targeting `beta/0.6.0`; https://github.com/Cartago137/NEXORA/pull/47.
+- **Validation:** static source edits committed; automated tests/build pending; physical-device Final Fantasy and Pokémon FireRed regression pending.
+- **Safety:** no changes to ROM, battery saves, Save State files, or `main`; do not claim the issue is resolved until user confirmation.
+
+---
 
 ## Latest worklog — USA-only artwork matching and portrait screen adjustment
 
@@ -236,3 +361,17 @@ The user currently does not have a second phone available. Do not claim an actua
 3. Validate Save State round-trip and GB/GBC emulation on physical hardware when available.
 4. Complete the Motorola G54 regression checklist (speed, audio, D-pad, Library, orientation, mascot and artwork).
 5. Complete two-device FireRed Cable Club trade acceptance before describing Pokémon exchange as fully ready.
+
+
+## Latest worklog — Final Fantasy BIOS/HLE diagnostic 0.6.2
+
+- **Timestamp:** 2026-12-06 20:14:46 America/Sao_Paulo (UTC−3) (GitHub Actions run completed at 23:14:46 UTC).
+- **Stage:** isolated diagnostic build prepared for user retest; no fix claimed.
+- **User-confirmed baseline:** NEXORA 0.6.1 / versionCode 18, commit `28528730694c509ef8b46f4384adb7b546135b0a`; same Final Fantasy I & II BR ROM (SHA-256 `1756df8fd521fbc27e778884ed25114650e98ece673240b6eb67cb3f20c03a94`, CRC32 `BF81FAD2`).
+- **Candidate:** 0.6.2 / versionCode 19, branch `test/ff1-2-hle-bios-0.6.2`, source HEAD `699e9965236a1e48a496ddb9e92fdc1adb4024ed`, draft PR #48.
+- **Single runtime diagnostic change:** `options.useBios = true` and `options.skipBios = false`; keeps pinned mGBA 0.10.5, pixel conversion, native pitch, renderer, Compose framebuffer synchronization, controls, saves and app features unchanged.
+- **Research basis:** mGBA issue #1711 reports corrupted top rows in Final Fantasy I GBA while talking to NPCs; mGBA 0.9.0 release notes explicitly list interruptible HLE BIOS calls as fixing #1711. Issue #1919 reports separate flicker when text windows open/close, but has no linked fix/milestone in upstream release notes. These reports are similar symptoms, not proof that the user's ROM-specific defect has the same cause.
+- **Automated validation:** GitHub Actions run #755 / ID `47714551730`, conclusion **success**; JVM unit tests, debug APK, signed Release APK and uploads all completed successfully.
+- **Release artifact:** artifact ID `16015405052`; extracted APK SHA-256 `4dfe5eec281dad0d26a20c74ece7e86162381c1b0727a71400af006f1e57823c`. APK version/package/ABIs are sourced from the build config: `com.nexora.app`, version 0.6.2 / code 19, `arm64-v8a` and `x86_64`.
+- **Signing:** extracted APK signing certificate SHA-256 verified as `c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc`, matching the installed 0.6.1 baseline certificate. Update installation should preserve app data and saves.
+- **Physical test:** pending user retest with the exact same Final Fantasy BR ROM. Do not merge PR #48, mark the defect fixed, or publish stable release until user confirms. If graphics remain corrupted, discard the BIOS hypothesis and investigate the native framebuffer output/transfer and the game-specific rendering path.
