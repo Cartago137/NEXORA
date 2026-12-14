@@ -2106,6 +2106,7 @@ private fun LibraryScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedFolderId by remember { mutableStateOf<String?>(null) }
     var selectedConsoleFilter by remember { mutableStateOf("ALL") }
+    var favoritesOnly by remember { mutableStateOf(false) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedGameUris by remember { mutableStateOf(setOf<String>()) }
     var showCreateFolder by remember { mutableStateOf(false) }
@@ -2114,7 +2115,6 @@ private fun LibraryScreen(
     var showRemoveSelectedDialog by remember { mutableStateOf(false) }
     var folderPendingDelete by remember { mutableStateOf<GameFolder?>(null) }
 
-    val configuration = LocalConfiguration.current
     val sortedFolders = folders.sortedByDescending { it.isPinned }
     val visibleGames = games
         .filter { game ->
@@ -2130,7 +2130,7 @@ private fun LibraryScreen(
                 "GBC" -> extension == "gbc"
                 else -> true
             }
-            matchesFolder && matchesConsole &&
+            matchesFolder && matchesConsole && (!favoritesOnly || game.isFavorite) &&
                 game.name.contains(searchQuery.trim(), ignoreCase = true)
         }
         .sortedWith(
@@ -2143,19 +2143,21 @@ private fun LibraryScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = NexoraPagePadding, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            NexoraScreenHeading(
-                title = stringResource(R.string.library_label),
-                subtitle = stringResource(R.string.library_game_count, games.size),
-                modifier = Modifier.weight(1f)
-            )
-            TextButton(onClick = { showCreateFolder = true }) {
-                Text(stringResource(R.string.create_folder), color = NexoraPurple)
+        NexoraScreenHeading(
+            title = stringResource(R.string.library_label),
+            subtitle = stringResource(R.string.library_game_count, games.size)
+        )
+        Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+            NexoraGradientAction(stringResource(R.string.add_games), onImportGame, Modifier.weight(1f))
+            TextButton(onClick = { showCreateFolder = true },modifier=Modifier.weight(1f)) {
+                Text(stringResource(R.string.create_folder), color = NexoraPink)
             }
-            NexoraGradientAction(stringResource(R.string.add_games), onImportGame)
+        }
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            Checkbox(checked=favoritesOnly,onCheckedChange={favoritesOnly=it})
+            Text("Somente favoritos",color=NexoraText,fontSize=13.sp)
+            Spacer(Modifier.weight(1f))
+            Text("${visibleGames.size} de ${games.size}",color=NexoraMuted,fontSize=12.sp)
         }
 
         OutlinedTextField(
@@ -2355,9 +2357,8 @@ private fun LibraryScreen(
             }
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 460.dp)) {
-                val columns = if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 5 else 3
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(columns),
+                    columns = GridCells.Adaptive(minSize = 132.dp),
                     modifier = Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -2569,22 +2570,16 @@ private fun GameLibraryCard(
                 }
             }
         }
-        val consoleLabel = consoleLabel(game.name)
-        Text(
-            consoleLabel,
-            color = NexoraPink,
-            fontSize = 8.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.7.sp
-        )
+        NexoraPlatform(consoleLabel(game.name))
         Text(
             game.name.substringBeforeLast('.'),
             color = NexoraText,
-            fontSize = 11.sp,
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2
         )
-        Text(formatFileSize(game.sizeBytes), color = NexoraMuted, fontSize = 9.sp, maxLines = 1)
+        Text(formatFileSize(game.sizeBytes), color = NexoraMuted, fontSize = 11.sp, maxLines = 1)
         if (selectionMode) {
             TextButton(onClick = onToggleSelect, modifier = Modifier.fillMaxWidth()) {
                 Text(
