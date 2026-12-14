@@ -1,5 +1,9 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-13 evening (America/Sao_Paulo; exact minute not captured) — user decision: defer translated Final Fantasy incompatibility
+- User explicitly authorizes ignoring/deprioritizing translated Final Fantasy I & II BR incompatibility after unmodified ROM succeeded in standalone mGBA. Treat as known compatibility limitation, unresolved root cause, non-blocking for NEXORA development. No further targeted BIOS, ROM patch, CPU or renderer experiments unless user reopens investigation.
+- Retain mGBA and preserve all diagnostics in draft PR #49. Resume general development priorities, including History not updating and verification of five save-state slots. Before any new APK, follow build gate, verify latest user-installed baseline (reported 0.6.3/code20), signing identity, feature set and actual downloadable artifact. Do not merge draft diagnostic branches or compile an APK merely to close this investigation. No code/build changes in this entry.
+
 ## 2026-12-13 evening (America/Sao_Paulo; exact minute not captured) — unmodified ROM comparison succeeds
 - User confirms unmodified ROM works in standalone mGBA after being instructed to test European original with same configuration. Region, checksum and effective external BIOS loading not independently verified. Translated BR ROM (previously recorded SHA-256 1756df8fd521fbc27e778884ed25114650e98ece673240b6eb67cb3f20c03a94, CRC32 BF81FAD2) fails both NEXORA and standalone mGBA 0.10.5, but user reports success in My Boy.
 - Compatibility issue isolated to translated ROM versus mGBA in tested conditions; exact patch identity, faulting instruction and root cause still unknown. No evidence justifying renderer/UI changes or replacement of mGBA. Do not claim all ROMs work or that translation alone is definitively defective.
