@@ -501,6 +501,10 @@ Java_com_nexora_app_NativeBridge_nativeLoadRom(
     options.useBios = true;
     options.skipBios = false;
     mCoreConfigLoadDefaults(&core->config, &options);
+    // The launcher exposes handheld GB/GBC output, not a Super Game Boy TV border.
+    if (platform == mPLATFORM_GB) {
+        mCoreConfigSetIntValue(&core->config, "sgb.borders", 0);
+    }
     mCoreLoadForeignConfig(core, &core->config);
     // Keep a max-width stride for GBA, GB/GBC, and optional SGB output.
     core->setVideoBuffer(core, gVideoBuffer.data(), kMaxVideoWidth);
@@ -520,12 +524,17 @@ Java_com_nexora_app_NativeBridge_nativeLoadRom(
         return 3;
     }
 
-    logInfo("ROM load stage 8: ROM loaded; validating active video dimensions.");
+    // GB model selection takes place during reset. Querying the model-dependent
+    // desired size before reset can leave a 256x224 allocation for 160x144 output.
+    core->reset(core);
+    logInfo("ROM load stage 8: core reset; validating active video dimensions.");
     unsigned videoWidth = 0;
     unsigned videoHeight = 0;
     core->desiredVideoDimensions(core, &videoWidth, &videoHeight);
-    if (videoWidth == 0 || videoHeight == 0 ||
-        videoWidth > kMaxVideoWidth || videoHeight > kMaxVideoHeight) {
+    const unsigned expectedWidth = platform == mPLATFORM_GB ? 160u : 240u;
+    const unsigned expectedHeight = platform == mPLATFORM_GB ? 144u : 160u;
+    if (videoWidth != expectedWidth || videoHeight != expectedHeight) {
+        __android_log_print(ANDROID_LOG_ERROR, "NEXORA", "Unexpected handheld geometry %ux%u expected %ux%u", videoWidth, videoHeight, expectedWidth, expectedHeight);
         core->unloadROM(core);
         mCoreConfigDeinit(&core->config);
         core->deinit(core);
@@ -534,8 +543,7 @@ Java_com_nexora_app_NativeBridge_nativeLoadRom(
     gVideoWidth = static_cast<int>(videoWidth);
     gVideoHeight = static_cast<int>(videoHeight);
     gActivePlatform = platform;
-
-    core->reset(core);
+    __android_log_print(ANDROID_LOG_INFO, "NEXORA", "VIDEO_GEOMETRY platform=%d width=%u height=%u pitch=%d", static_cast<int>(platform), videoWidth, videoHeight, kMaxVideoWidth);
 
     // This pinned mGBA revision exposes audio through two blip channels.
     // Configure their resampling rate once, not on every audio read.
