@@ -1351,24 +1351,31 @@ private fun PlayerScreen(
             )
         }
 
+        val customBackground = backgroundSettings.mode != 0 && backgroundBitmap != null
+        val bareControls = controlSettings.controlsOnGameScreen || customBackground
+        val sideWidth = (maxWidth * 0.23f).coerceAtMost(184.dp)
+        val sideDpadLimit = (sideWidth.value - 16f).toInt().coerceAtLeast(40)
+        val sideActionLimit = ((sideWidth.value - 20f) / 2f).toInt().coerceAtLeast(24)
+        val sideShoulderLimit = ((sideWidth.value - 16f) / (198f / 76f)).toInt().coerceAtLeast(24)
         if (isLandscape) {
             Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp)
+                    .then(if (bareControls) Modifier else Modifier.retroHousing(18.dp)).padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 NexoraControlShell(
-                    modifier = Modifier.width(224.dp).fillMaxHeight(),
-                    transparent = controlSettings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)
+                    modifier = Modifier.width(sideWidth).fillMaxHeight(),
+                    transparent = true
                 ) {
                     Box(Modifier.fillMaxSize().padding(8.dp)) {
                         if (!isGbFamily) {
                             Box(Modifier.align(Alignment.TopStart)) {
-                                GbaControl("L", 1 shl 9, shoulderSize = controlSettings.lSizeDp, systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.lOffsetXDp, offsetYDp = controlSettings.lOffsetYDp)
+                                GbaControl("L", 1 shl 9, shoulderSize = controlSettings.lSizeDp.coerceAtMost(sideShoulderLimit), systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.lOffsetXDp, offsetYDp = controlSettings.lOffsetYDp)
                             }
                         }
                         Box(Modifier.align(Alignment.CenterStart)) {
-                            GbaDPad(sizeDp = controlSettings.dpadSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.dpadOffsetXDp, offsetYDp = controlSettings.dpadOffsetYDp)
+                            GbaDPad(sizeDp = controlSettings.dpadSizeDp.coerceAtMost(sideDpadLimit), opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.dpadOffsetXDp, offsetYDp = controlSettings.dpadOffsetYDp)
                         }
                     }
                 }
@@ -1377,7 +1384,7 @@ private fun PlayerScreen(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth().then(if (bareControls) Modifier else Modifier.retroBezel()).padding(6.dp), contentAlignment = Alignment.Center) {
                         GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio, controlSettings.gameScreenScalePercent)
                     }
                     Row(
@@ -1394,13 +1401,13 @@ private fun PlayerScreen(
                 }
 
                 NexoraControlShell(
-                    modifier = Modifier.width(224.dp).fillMaxHeight(),
-                    transparent = controlSettings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)
+                    modifier = Modifier.width(sideWidth).fillMaxHeight(),
+                    transparent = true
                 ) {
                     Box(Modifier.fillMaxSize().padding(8.dp)) {
                         if (!isGbFamily) {
                             Box(Modifier.align(Alignment.TopEnd)) {
-                                GbaControl("R", 1 shl 8, shoulderSize = controlSettings.rSizeDp, systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.rOffsetXDp, offsetYDp = controlSettings.rOffsetYDp)
+                                GbaControl("R", 1 shl 8, shoulderSize = controlSettings.rSizeDp.coerceAtMost(sideShoulderLimit), systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.rOffsetXDp, offsetYDp = controlSettings.rOffsetYDp)
                             }
                         }
                         Row(
@@ -1408,21 +1415,21 @@ private fun PlayerScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            GbaControl("B", 1 shl 1, controlSize = controlSettings.bSizeDp, systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.bOffsetXDp, offsetYDp = controlSettings.bOffsetYDp)
-                            GbaControl("A", 1 shl 0, controlSize = controlSettings.aSizeDp, systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.aOffsetXDp, offsetYDp = controlSettings.aOffsetYDp)
+                            GbaControl("B", 1 shl 1, controlSize = controlSettings.bSizeDp.coerceAtMost(sideActionLimit), systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.bOffsetXDp, offsetYDp = controlSettings.bOffsetYDp)
+                            GbaControl("A", 1 shl 0, controlSize = controlSettings.aSizeDp.coerceAtMost(sideActionLimit), systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.aOffsetXDp, offsetYDp = controlSettings.aOffsetYDp)
                         }
                     }
                 }
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth().then(if (bareControls) Modifier else Modifier.retroHousing(20.dp)).padding(10.dp), contentAlignment = Alignment.Center) {
                     Box(
-                        modifier = Modifier.fillMaxSize().offset(
+                        modifier = Modifier.fillMaxSize().then(if (bareControls) Modifier else Modifier.retroBezel()).padding(7.dp).offset(
                             x = controlSettings.gameScreenOffsetXDp.dp,
                             y = controlSettings.gameScreenOffsetYDp.dp
                         ),
@@ -1431,6 +1438,7 @@ private fun PlayerScreen(
                         GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio, controlSettings.gameScreenScalePercent)
                     }
                 }
+                if (!bareControls) RetroHinge()
                 GbaPortraitControlDeck(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                     showShoulderButtons = !isGbFamily,
@@ -1751,51 +1759,40 @@ private fun NexoraAtlasSprite(cell: Int, modifier: Modifier = Modifier) {
     }
 }
 
+private fun Modifier.retroHousing(radius: androidx.compose.ui.unit.Dp): Modifier {
+    val shape = RoundedCornerShape(radius)
+    return this.background(Brush.verticalGradient(listOf(Color(0xFF37333E),Color(0xFF24212C),Color(0xFF201A2A))),shape)
+        .border(1.dp,Color(0xFF65566F),shape)
+}
+
+private fun Modifier.retroBezel(): Modifier {
+    val shape = RoundedCornerShape(12.dp)
+    return this.background(Color(0xFF0C0B10),shape).border(1.dp,Color(0xFF554962),shape)
+}
+
+@Composable
+private fun RetroHinge() {
+    Row(Modifier.fillMaxWidth().height(14.dp).padding(horizontal=18.dp),
+        horizontalArrangement=Arrangement.spacedBy(4.dp), verticalAlignment=Alignment.CenterVertically) {
+        listOf(1f, 2.7f, 1f).forEach { part ->
+            Box(Modifier.weight(part).height(10.dp).background(
+                Brush.verticalGradient(listOf(Color(0xFF514759),Color(0xFF1E1A26),Color(0xFF302938))),
+                RoundedCornerShape(5.dp)).border(1.dp,Color(0xFF4B3C5D),RoundedCornerShape(5.dp)))
+        }
+    }
+}
+
 @Composable
 private fun NexoraControlShell(
     modifier: Modifier = Modifier,
     transparent: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
-    Box(
-        modifier = modifier
-            // In overlay mode controls must be able to extend beyond their side/deck
-            // containers and draw above the game frame. Keep the old clipped shell
-            // only for the normal, non-overlay layout.
-            .then(if (transparent) Modifier else Modifier.clip(RoundedCornerShape(22.dp)))
-            .then(if (transparent) Modifier else Modifier.background(Color(0xFF160D23)))
-            .then(if (transparent) Modifier else Modifier.border(1.dp, Color(0xFF51366F), RoundedCornerShape(22.dp)))
-            .zIndex(if (transparent) 2f else 0f)
-    ) {
-        if (!transparent) Canvas(Modifier.matchParentSize()) {
-            val points = listOf(
-                0.10f to 0.15f, 0.24f to 0.78f, 0.43f to 0.20f,
-                0.61f to 0.84f, 0.78f to 0.18f, 0.91f to 0.62f
-            )
-            points.forEachIndexed { index, point ->
-                val center = Offset(size.width * point.first, size.height * point.second)
-                val radius = if (index % 2 == 0) 2.2f else 1.4f
-                drawCircle(Color(0xFFB99AFF).copy(alpha = 0.72f), radius, center)
-                if (index % 2 == 0) {
-                    drawLine(
-                        Color(0xFFB99AFF).copy(alpha = 0.55f),
-                        Offset(center.x - 4f, center.y),
-                        Offset(center.x + 4f, center.y),
-                        strokeWidth = 1f
-                    )
-                    drawLine(
-                        Color(0xFFB99AFF).copy(alpha = 0.55f),
-                        Offset(center.x, center.y - 4f),
-                        Offset(center.x, center.y + 4f),
-                        strokeWidth = 1f
-                    )
-                }
-            }
-        }
+    Box(modifier = modifier.then(if (transparent) Modifier else Modifier.retroHousing(20.dp))
+        .zIndex(if (transparent) 2f else 0f)) {
         content()
     }
 }
-
 
 @Composable
 private fun NexoraTouchButton(
@@ -1976,6 +1973,10 @@ private fun GbaPortraitControlDeck(
     onMenu: () -> Unit
 ) {
     NexoraControlShell(modifier, transparent) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val dpadLimit = (maxWidth.value * .48f).toInt().coerceAtLeast(48)
+        val actionLimit = (maxWidth.value * .20f).toInt().coerceAtLeast(24)
+        val shoulderLimit = ((maxWidth.value - 48f) / (2f * (198f / 76f))).toInt().coerceAtLeast(24)
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1987,8 +1988,8 @@ private fun GbaPortraitControlDeck(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    GbaControl("L", 1 shl 9, shoulderSize = settings.lSizeDp, systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.lOffsetXDp, offsetYDp = settings.lOffsetYDp)
-                    GbaControl("R", 1 shl 8, shoulderSize = settings.rSizeDp, systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.rOffsetXDp, offsetYDp = settings.rOffsetYDp)
+                    GbaControl("L", 1 shl 9, shoulderSize = settings.lSizeDp.coerceAtMost(shoulderLimit), systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.lOffsetXDp, offsetYDp = settings.lOffsetYDp)
+                    GbaControl("R", 1 shl 8, shoulderSize = settings.rSizeDp.coerceAtMost(shoulderLimit), systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.rOffsetXDp, offsetYDp = settings.rOffsetYDp)
                 }
             }
 
@@ -1997,10 +1998,10 @@ private fun GbaPortraitControlDeck(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GbaDPad(sizeDp = settings.dpadSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.dpadOffsetXDp, offsetYDp = settings.dpadOffsetYDp)
+                GbaDPad(sizeDp = settings.dpadSizeDp.coerceAtMost(dpadLimit), opacity = settings.opacityPercent / 100f, offsetXDp = settings.dpadOffsetXDp, offsetYDp = settings.dpadOffsetYDp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GbaControl("B", 1 shl 1, controlSize = settings.bSizeDp, systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.bOffsetXDp, offsetYDp = settings.bOffsetYDp)
-                    GbaControl("A", 1 shl 0, controlSize = settings.aSizeDp, systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.aOffsetXDp, offsetYDp = settings.aOffsetYDp)
+                    GbaControl("B", 1 shl 1, controlSize = settings.bSizeDp.coerceAtMost(actionLimit), systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.bOffsetXDp, offsetYDp = settings.bOffsetYDp)
+                    GbaControl("A", 1 shl 0, controlSize = settings.aSizeDp.coerceAtMost(actionLimit), systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.aOffsetXDp, offsetYDp = settings.aOffsetYDp)
                 }
             }
 
@@ -2013,6 +2014,7 @@ private fun GbaPortraitControlDeck(
                 GbaControl("SELECT", 1 shl 2, systemButtonSize = settings.selectSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.selectOffsetXDp, offsetYDp = settings.selectOffsetYDp)
                 GbaControl("START", 1 shl 3, systemButtonSize = settings.startSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.startOffsetXDp, offsetYDp = settings.startOffsetYDp)
             }
+        }
         }
     }
 }
