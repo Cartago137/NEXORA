@@ -1,5 +1,11 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-15 20:53 (Brasília, UTC−3) — Áudio aprovado no aparelho
+
+- Última versão testada pelo usuário no contexto da entrega: 0.6.7 / 24, PR #53, fix/audio-wallpaper-0.6.7, compilação ec760cb76890040806eec9908216fd2f0188ca54. O usuário aprovou o áudio. Preservar esse resultado como referência para testes de regressão.
+- A faixa superior ainda aguarda confirmação separada. Nenhuma alteração no APK.
+- Preferência de entrega: enviar sempre o link direto do APK na conversa, com o nome do arquivo e a versão.
+
 ## 2026-12-15 19:18 (Brasília, UTC−3) — 0.6.7 / 24 para teste
 
 - Última usada por contexto: 0.6.6 / 23 (sem leitura do aparelho). Usuário aprovou o tamanho em Pokémon Yellow e relatou som estourado e faixa superior. Captura 1080×2400 com cerca de 238 px de fundo descoberto. Vídeo mono AAC 44,1 kHz com pico de 0,253 da escala, sem prova de saturação na saída gravada. Causa sonora ainda incerta.
