@@ -16,8 +16,8 @@ android {
         applicationId = "com.nexora.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 24
-        versionName = "0.6.7"
+        versionCode = 25
+        versionName = "0.6.8"
         ndkVersion = "27.2.12479018"
 
         ndk {
