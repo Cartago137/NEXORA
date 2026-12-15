@@ -122,11 +122,8 @@ internal fun NexoraPlatform(label:String) {
 
 @Composable
 internal fun NexoraCover(game:GameEntry,modifier:Modifier=Modifier,platform:Boolean=false) {
-    val shape=RoundedCornerShape(9.dp)
-    Box(modifier.clip(shape).background(NexoraPanelLight).border(1.dp,NexoraLine,shape)) {
-        GameCoverArtwork(gameName=game.name,modifier=Modifier.fillMaxSize(),fallbackLabel=consoleLabel(game.name))
-        if(platform) Box(Modifier.align(Alignment.BottomStart).padding(4.dp)) { NexoraPlatform(consoleLabel(game.name)) }
-    }
+    GameCoverArtwork(gameName=game.name,modifier=modifier,
+        fallbackLabel=consoleLabel(game.name),framed=true,platformBadge=platform)
 }
 
 @Composable
@@ -264,7 +261,7 @@ private fun ApprovedTile(game:GameEntry,width:Dp,recent:Boolean,missing:Boolean,
         .clickable(enabled=!missing && !isLoading,role=Role.Button,onClick=onPlay)
         .semantics {contentDescription=game.name},verticalArrangement=Arrangement.spacedBy(4.dp)) {
         // Square art area preserves full GBA boxes; tall covers are fitted without cropping.
-        NexoraCover(game,Modifier.fillMaxWidth().aspectRatio(if(recent) 1.35f else 1f),platform=true)
+        NexoraCover(game,Modifier.fillMaxWidth().aspectRatio(1f),platform=true)
         Text(game.name.substringBeforeLast('.'),color=NexoraText,fontSize=11.sp,lineHeight=14.sp,fontWeight=FontWeight.Bold,maxLines=2,overflow=TextOverflow.Ellipsis)
         if(missing) Text("Arquivo indisponível",color=NexoraPink,fontSize=10.sp)
     }
