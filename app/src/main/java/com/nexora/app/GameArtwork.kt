@@ -261,8 +261,9 @@ internal fun GameCoverArtwork(
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val bitmap = bitmapState.value
         val ratio = bitmap?.let { it.width.toFloat() / it.height.toFloat() } ?: 1f
-        val fittedWidth = minOf(maxWidth, maxHeight * ratio)
-        val fittedHeight = fittedWidth / ratio
+        val fitted = fitDisplay(maxWidth.value, maxHeight.value, ratio)
+        val fittedWidth = fitted.width.dp
+        val fittedHeight = fitted.height.dp
         val shape = RoundedCornerShape(8.dp)
         val artModifier = Modifier.size(fittedWidth, fittedHeight)
             .then(if (framed) Modifier.clip(shape).border(1.dp, NexoraLine, shape) else Modifier)
