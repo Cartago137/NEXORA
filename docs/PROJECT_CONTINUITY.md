@@ -1,5 +1,12 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-15 19:02 (Brasília, UTC−3) — Plano de produto e verificação da 0.6.6
+
+- PR #52 em rascunho, feature/retro-hud-0.6.6. [Plano de produto](PLANO_PRODUTO.md) em e9a058d. Prioridade permanente em todas as telas: ação principal evidente, linguagem simples, retorno visível e opções avançadas sob demanda. Nesta etapa só houve mudanças de documentação.
+- Última versão com uso confirmado por número: 0.6.5 / 22. Usuário confirmou Save State funcionando sem especificar versão ou cobertura dos cinco espaços. Manter testes de persistência e regressão.
+- Última compilação verificada: 0.6.6 / 23, com.nexora.app, commit 5035f3627cba9eddd073d55b48fc237ca0c6560b, Actions 49651171889 bem-sucedida, artefato release 16932611212. ZIP confere com digest do GitHub. APK SHA-256 14a8d41a47c7d2c70b6b62b9a8c6f0b2911abc5de0afacf32540d06ce1379f0c. Assinatura v2 e resumo do conteúdo verificados, certificado SHA-256 c4ddcf69486c742aacb25c0bb47164207740a1837c3fa7329358c1632a3d1abc. Manifesto com ícones e versão conferido. ABIs arm64-v8a e x86_64.
+- Pendente no aparelho: confirmar instalação desta versão, enquadramento GB/GBC, capas, controles e visual nas duas orientações. Sem merge ou publicação. Proposta seguinte: prévia, data e proteção nos espaços manuais.
+
 ## 2026-12-15 18:24 (Brasília) — CI trigger correction
 - PR #52 retargeted to beta/0.6.0, an allowed CI base; mergeable confirmed, remains draft and unmerged. No workflow run found for prior candidate 3333a3f678732d50798f44f0da5d2d39967801ae. This documentation-only commit triggers synchronization; source and version 0.6.6/code23 unchanged. Build and signed artifact verification pending.
 
