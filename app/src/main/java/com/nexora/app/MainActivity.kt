@@ -740,6 +740,7 @@ private fun NexoraApp(
                         isAppInForeground = isAppInForeground,
                         isLinkConnected = linkTransport != null || linkBusy,
                         trackPlayTime = !showLinkDialog,
+                        onControlSettingsChange = ::updateTouchControlSettings,
                         onPlayedMillis = { elapsed ->
                             if (playingUri != null && elapsed > 0L) {
                                 playHistory = addPlayedDuration(playHistory, playingUri, elapsed)
@@ -1070,6 +1071,7 @@ private fun PlayerScreen(
     isAppInForeground: Boolean,
     isLinkConnected: Boolean,
     trackPlayTime: Boolean,
+    onControlSettingsChange: (TouchControlSettings) -> Unit,
     onPlayedMillis: (Long) -> Unit,
     onOpenLink: () -> Unit,
     onExit: () -> Unit
@@ -1452,16 +1454,7 @@ private fun PlayerScreen(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        FunctionMenuAction(
-                            label = stringResource(R.string.exit_game),
-                            description = stringResource(R.string.exit_game_description),
-                            enabled = !functionsBusy,
-                            tint = NexoraPink
-                        ) {
-                            NativeBridge.nativeSetKeys(0)
-                            showFunctionsMenu = false
-                            onExit()
-                        }
+                        NexoraGradientAction("Continuar jogo", { showFunctionsMenu = false }, Modifier.fillMaxWidth(), enabled = !functionsBusy, play = true)
 
                         Text("Estados salvos", color = NexoraMuted, fontSize = 12.sp)
                         stateFiles.forEachIndexed { index, slotFile ->
@@ -1561,6 +1554,24 @@ private fun PlayerScreen(
                             )
                         }
 
+                        ControlSettingsGroup("Ajustes rápidos", "Exibição e transparência") {
+                            ControlSettingSlider("Tamanho da tela", controlSettings.gameScreenScalePercent.coerceIn(60,100), 60..100, "%") {
+                                onControlSettingsChange(controlSettings.copy(gameScreenScalePercent=it))
+                            }
+                            ControlSettingSlider("Opacidade dos controles", controlSettings.opacityPercent, 0..100, "%") {
+                                onControlSettingsChange(controlSettings.copy(opacityPercent=it))
+                            }
+                        }
+                        FunctionMenuAction(
+                            label = stringResource(R.string.exit_game),
+                            description = stringResource(R.string.exit_game_description),
+                            enabled = !functionsBusy,
+                            tint = NexoraPink
+                        ) {
+                            NativeBridge.nativeSetKeys(0)
+                            showFunctionsMenu = false
+                            onExit()
+                        }
                         if (isLinkConnected) {
                             Text(
                                 context.getString(R.string.save_states_disabled_link),
@@ -1644,7 +1655,7 @@ private fun GameFrame(
             contentAlignment = Alignment.Center
         ) {
             // Preserve the active console's native aspect ratio (GBA 3:2, GB/GBC 10:9).
-            val scale = scalePercent.coerceIn(60, 120) / 100f
+            val scale = scalePercent.coerceIn(60, 100) / 100f
             val fittedWidth = minOf(maxWidth, maxHeight * aspectRatio) * scale
             Box(
                 modifier = Modifier.width(fittedWidth).aspectRatio(aspectRatio)
@@ -2694,7 +2705,7 @@ private fun TouchLayoutEditorScreen(
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(),horizontalAlignment=Alignment.CenterHorizontally) {
                     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
-                        val fittedWidth = minOf(maxWidth, maxHeight * previewAspectRatio) * (settings.gameScreenScalePercent.coerceIn(60,120)/100f)
+                        val fittedWidth = minOf(maxWidth, maxHeight * previewAspectRatio) * (settings.gameScreenScalePercent.coerceIn(60,100)/100f)
                         Box(Modifier.width(fittedWidth).aspectRatio(previewAspectRatio).background(Color.Black))
                     }
                     Row(Modifier.fillMaxWidth().padding(bottom=2.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
@@ -2718,9 +2729,9 @@ private fun TouchLayoutEditorScreen(
         } else {
             Column(Modifier.fillMaxSize().padding(horizontal=10.dp, vertical=8.dp),verticalArrangement=Arrangement.SpaceBetween,horizontalAlignment=Alignment.CenterHorizontally) {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
-                    val fittedWidth = minOf(maxWidth, maxHeight * 1.5f) * (settings.gameScreenScalePercent.coerceIn(60,120)/100f)
+                    val fittedWidth = minOf(maxWidth, maxHeight * previewAspectRatio) * (settings.gameScreenScalePercent.coerceIn(60,100)/100f)
                     Box(
-                        Modifier.width(fittedWidth).aspectRatio(1.5f)
+                        Modifier.width(fittedWidth).aspectRatio(previewAspectRatio)
                             .offset(x = settings.gameScreenOffsetXDp.dp, y = settings.gameScreenOffsetYDp.dp)
                             .background(Color.Black)
                             .pointerInput(isLandscape) {
@@ -2730,7 +2741,7 @@ private fun TouchLayoutEditorScreen(
                                 detectTransformGestures { _, pan, zoom, _ ->
                                     val current = latestTouchSettings
                                     latestTouchSettingsChange(current.copy(
-                                        gameScreenScalePercent = (current.gameScreenScalePercent * zoom).roundToInt().coerceIn(60, 120),
+                                        gameScreenScalePercent = (current.gameScreenScalePercent * zoom).roundToInt().coerceIn(60, 100),
                                         gameScreenOffsetXDp = (current.gameScreenOffsetXDp + pan.x / density).roundToInt().coerceIn(-180, 180),
                                         gameScreenOffsetYDp = (current.gameScreenOffsetYDp + pan.y / density).roundToInt().coerceIn(-180, 180)
                                     ))
@@ -2776,9 +2787,9 @@ private fun TouchLayoutEditorScreen(
                 Text("Tela", color = NexoraText, fontSize = 10.sp)
                 Slider(
                     modifier = Modifier.width(104.dp),
-                    value = settings.gameScreenScalePercent.toFloat(),
-                    onValueChange = { onSettingsChange(settings.copy(gameScreenScalePercent=it.roundToInt().coerceIn(60,120))) },
-                    valueRange = 60f..120f
+                    value = settings.gameScreenScalePercent.coerceIn(60,100).toFloat(),
+                    onValueChange = { onSettingsChange(settings.copy(gameScreenScalePercent=it.roundToInt().coerceIn(60,100))) },
+                    valueRange = 60f..100f
                 )
                 Text("${settings.gameScreenScalePercent}%", color = NexoraMuted, fontSize = 9.sp)
             }
@@ -2895,57 +2906,40 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                 Text(statusText, color = NexoraMuted, fontSize = 11.sp)
             }
             "controls" -> {
-                SettingsCategoryCard(NexoraGlyph.GAME, "Botões e personalizar", "Abra a tela de jogo para mover e redimensionar cada botão", NexoraPurple, onOpenTouchEditor)
-                Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Opacidade dos controles", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Slider(modifier = Modifier.weight(1f), value = touchSettings.opacityPercent.toFloat(), onValueChange = { onTouchSettingsChange(touchSettings.copy(opacityPercent = it.roundToInt().coerceIn(0, 100))) }, valueRange = 0f..100f)
-                        Text(touchSettings.opacityPercent.toString() + "%", color = NexoraMuted, fontSize = 11.sp)
+                val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+                Text(if (landscape) "Perfil horizontal" else "Perfil vertical",
+                    color = NexoraPink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("Gire o dispositivo para editar o outro perfil. Os ajustes são salvos automaticamente.",
+                    color = NexoraMuted, fontSize = 12.sp)
+                SettingsCategoryCard(NexoraGlyph.GAME, "Editor de layout", "Mover e redimensionar os botões individualmente", NexoraPurple, onOpenTouchEditor)
+                ControlSettingsGroup("Aparência", "Transparência e apresentação dos controles") {
+                    ControlSettingSlider("Opacidade dos controles", touchSettings.opacityPercent, 0..100, "%") {
+                        onTouchSettingsChange(touchSettings.copy(opacityPercent = it))
                     }
-                    Text("A opacidade pode chegar a 0%, deixando os botões totalmente invisíveis, sem alterar suas áreas de toque.", color = NexoraMuted, fontSize = 11.sp)
+                    Text("0% torna os botões invisíveis sem desativar o toque.", color = NexoraMuted, fontSize = 12.sp)
+                }
+                ControlSettingsGroup("Layout", "Carcaça e posicionamento") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = touchSettings.controlsOnGameScreen,
-                            onCheckedChange = { onTouchSettingsChange(touchSettings.copy(controlsOnGameScreen = it)) }
-                        )
+                        Checkbox(checked = touchSettings.controlsOnGameScreen,
+                            onCheckedChange = { onTouchSettingsChange(touchSettings.copy(controlsOnGameScreen = it)) })
                         Column(Modifier.weight(1f)) {
-                            Text("Sobrepor botões à tela do jogo", color = NexoraText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text("Oculta as barras laterais e libera a área para posicionar os controles sobre a imagem, sem trocar o layout.", color = NexoraMuted, fontSize = 11.sp)
+                            Text("Controles sem carcaça", color = NexoraText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Oculta as molduras dos controles para personalizar o posicionamento.", color = NexoraMuted, fontSize = 11.sp)
                         }
                     }
-                    if (touchSettings.controlsOnGameScreen) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = touchSettings.clipOverlayControls,
-                                onCheckedChange = { onTouchSettingsChange(touchSettings.copy(clipOverlayControls = it)) }
-                            )
-                            Column(Modifier.weight(1f)) {
-                                Text("Recortar botões nos limites da tela", color = NexoraText, fontSize = 12.sp)
-                                Text("Oculta as partes dos sprites que ultrapassarem a área da imagem do jogo. Desative para deixá-las avançar para fora dela.", color = NexoraMuted, fontSize = 10.sp)
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text("Tamanho da tela do jogo", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Slider(
-                            modifier = Modifier.weight(1f),
-                            value = touchSettings.gameScreenScalePercent.toFloat(),
-                            onValueChange = { onTouchSettingsChange(touchSettings.copy(gameScreenScalePercent = it.roundToInt().coerceIn(60, 120))) },
-                            valueRange = 60f..120f
-                        )
-                        Text("${touchSettings.gameScreenScalePercent}%", color = NexoraMuted, fontSize = 11.sp)
-                    }
-                    Text("Ajusta o tamanho da imagem do jogo sem deformar sua proporção.", color = NexoraMuted, fontSize = 11.sp)
-                    Button(
-                        onClick = { showResetControlsConfirmation = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Restaurar padrão dos botões")
+                    TextButton(onClick = { showResetControlsConfirmation = true }) {
+                        Text("Restaurar padrão desta orientação", color = NexoraPink)
                     }
                 }
-                Text("Restaura posição, tamanho e opacidade dos botões somente nesta orientação.", color = NexoraMuted, fontSize = 12.sp)
-                Text("As alterações são salvas automaticamente e não modificam ROMs ou saves.", color = NexoraMuted, fontSize = 12.sp)
+                ControlSettingsGroup("Exibição", "Escala e centralização da imagem") {
+                    ControlSettingSlider("Tamanho da tela", touchSettings.gameScreenScalePercent.coerceIn(60,100), 60..100, "%") {
+                        onTouchSettingsChange(touchSettings.copy(gameScreenScalePercent = it))
+                    }
+                    Text("100% ocupa toda a área disponível sem recortar ou deformar o jogo.", color = NexoraMuted, fontSize = 12.sp)
+                    TextButton(onClick = { onTouchSettingsChange(touchSettings.copy(gameScreenScalePercent=100, gameScreenOffsetXDp=0, gameScreenOffsetYDp=0)) }) {
+                        Text("Centralizar tela", color = NexoraPurple)
+                    }
+                }
             }
             "appearance" -> {
                 val appearanceIsLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -3124,6 +3118,23 @@ private fun SettingsCategoryCard(symbol: NexoraGlyph, title: String, description
             Text(description, color = NexoraMuted, fontSize = 11.sp)
         }
         NexoraDrawGlyph(NexoraGlyph.ARROW, accent, Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun ControlSettingsGroup(title: String, subtitle: String, content: @Composable () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical=6.dp),
+            verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color=NexoraText, fontSize=16.sp, fontWeight=FontWeight.SemiBold)
+                Text(subtitle, color=NexoraMuted, fontSize=12.sp)
+            }
+            Text(if(expanded) "−" else "+", color=NexoraPink,fontSize=22.sp)
+        }
+        if(expanded) content()
     }
 }
 
