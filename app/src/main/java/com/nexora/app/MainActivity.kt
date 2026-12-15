@@ -46,6 +46,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -1329,7 +1332,7 @@ private fun PlayerScreen(
     }
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(NexoraBackground)
+        modifier = Modifier.fillMaxSize().background(NexoraBackground).windowInsetsPadding(WindowInsets.displayCutout)
     ) {
         val isLandscape = maxWidth > maxHeight
         val selectedBackgroundPath = backgroundSettings.imagePath(isLandscape)
@@ -1385,7 +1388,7 @@ private fun PlayerScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth().then(if (bareControls) Modifier else Modifier.retroBezel()).padding(6.dp), contentAlignment = Alignment.Center) {
-                        GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio, controlSettings.gameScreenScalePercent)
+                        GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio, controlSettings.gameScreenScalePercent, offsetXDp = controlSettings.gameScreenOffsetXDp, offsetYDp = controlSettings.gameScreenOffsetYDp)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
@@ -1429,13 +1432,10 @@ private fun PlayerScreen(
             ) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth().then(if (bareControls) Modifier else Modifier.retroHousing(20.dp)).padding(10.dp), contentAlignment = Alignment.Center) {
                     Box(
-                        modifier = Modifier.fillMaxSize().then(if (bareControls) Modifier else Modifier.retroBezel()).padding(7.dp).offset(
-                            x = controlSettings.gameScreenOffsetXDp.dp,
-                            y = controlSettings.gameScreenOffsetYDp.dp
-                        ),
+                        modifier = Modifier.fillMaxSize().then(if (bareControls) Modifier else Modifier.retroBezel()).padding(7.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio, controlSettings.gameScreenScalePercent)
+                        GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio, controlSettings.gameScreenScalePercent, offsetXDp = controlSettings.gameScreenOffsetXDp, offsetYDp = controlSettings.gameScreenOffsetYDp)
                     }
                 }
                 if (!bareControls) RetroHinge()
@@ -1649,6 +1649,8 @@ private fun GameFrame(
     frameLock: Any,
     aspectRatio: Float,
     scalePercent: Int = 100,
+    offsetXDp: Int = 0,
+    offsetYDp: Int = 0,
     clipOverlayControls: Boolean = false,
     overlayControls: (@Composable BoxScope.() -> Unit)? = null
 ) {
@@ -1663,10 +1665,14 @@ private fun GameFrame(
             contentAlignment = Alignment.Center
         ) {
             // Preserve the active console's native aspect ratio (GBA 3:2, GB/GBC 10:9).
-            val scale = scalePercent.coerceIn(60, 100) / 100f
-            val fittedWidth = minOf(maxWidth, maxHeight * aspectRatio) * scale
+            val fitted = fitDisplay(maxWidth.value, maxHeight.value, aspectRatio, scalePercent)
+            val horizontalRoom = ((maxWidth.value - fitted.width) / 2f).coerceAtLeast(0f)
+            val verticalRoom = ((maxHeight.value - fitted.height) / 2f).coerceAtLeast(0f)
             Box(
-                modifier = Modifier.width(fittedWidth).aspectRatio(aspectRatio)
+                modifier = Modifier.offset(
+                    x = offsetXDp.toFloat().coerceIn(-horizontalRoom, horizontalRoom).dp,
+                    y = offsetYDp.toFloat().coerceIn(-verticalRoom, verticalRoom).dp
+                ).size(fitted.width.dp, fitted.height.dp)
                     .then(if (clipOverlayControls) Modifier.clipToBounds() else Modifier)
             ) {
                 Canvas(Modifier.fillMaxSize()) {
