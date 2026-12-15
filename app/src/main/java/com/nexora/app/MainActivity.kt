@@ -2670,7 +2670,7 @@ private fun TouchLayoutEditorScreen(
         }
         onSettingsChange(next)
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF160D23))) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(NexoraBackground).windowInsetsPadding(WindowInsets.displayCutout)) {
         if (backgroundSettings.mode != 0 && backgroundBitmap != null) {
             Image(
                 bitmap = backgroundBitmap,
@@ -2696,23 +2696,27 @@ private fun TouchLayoutEditorScreen(
             )
         }
 
-        // The playfield uses the same side-shell widths, padding, aspect ratio and
-        // scale calculation as PlayerScreen/GameFrame. Only the live frame pixels
-        // are replaced by a neutral preview while editing outside a running game.
-        if (maxWidth > maxHeight) {
+        val bareControls = settings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)
+        val sideWidth = (maxWidth * .23f).coerceAtMost(184.dp)
+        val landscape = maxWidth > maxHeight
+        val deckWidth = maxWidth.value - 16f
+        val dpadLimit = if (landscape) (sideWidth.value - 16f).toInt().coerceAtLeast(40) else (deckWidth * .48f).toInt().coerceAtLeast(48)
+        val actionLimit = if (landscape) ((sideWidth.value - 20f) / 2f).toInt().coerceAtLeast(24) else (deckWidth * .20f).toInt().coerceAtLeast(24)
+        val shoulderLimit = if (landscape) ((sideWidth.value - 16f) / (198f/76f)).toInt().coerceAtLeast(24) else ((deckWidth - 48f) / (2f*(198f/76f))).toInt().coerceAtLeast(24)
+        if (landscape) {
             Row(
-                Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+                Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp).then(if (bareControls) Modifier else Modifier.retroHousing(18.dp)).padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                NexoraControlShell(Modifier.width(224.dp).fillMaxHeight(), transparent = settings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)) {
+                NexoraControlShell(Modifier.width(sideWidth).fillMaxHeight(), transparent = true) {
                     Box(Modifier.fillMaxSize().padding(8.dp)) {
-                        EditorControl("L",11,settings.lSizeDp,settings.lOffsetXDp,settings.lOffsetYDp,Modifier.align(Alignment.TopStart),selected=="L",density,settings.opacityPercent/100f,{selected="L"},{showOpacityDialog=true}) {dx,dy,z->transform("L",dx,dy,z)}
-                        EditorControl("D-pad",0,settings.dpadSizeDp,settings.dpadOffsetXDp,settings.dpadOffsetYDp,Modifier.align(Alignment.CenterStart),selected=="D-pad",density,settings.opacityPercent/100f,{selected="D-pad"},{showOpacityDialog=true}) {dx,dy,z->transform("D-pad",dx,dy,z)}
+                        EditorControl("L",11,settings.lSizeDp.coerceAtMost(shoulderLimit),settings.lOffsetXDp,settings.lOffsetYDp,Modifier.align(Alignment.TopStart),selected=="L",density,settings.opacityPercent/100f,{selected="L"},{showOpacityDialog=true}) {dx,dy,z->transform("L",dx,dy,z)}
+                        EditorControl("D-pad",0,settings.dpadSizeDp.coerceAtMost(dpadLimit),settings.dpadOffsetXDp,settings.dpadOffsetYDp,Modifier.align(Alignment.CenterStart),selected=="D-pad",density,settings.opacityPercent/100f,{selected="D-pad"},{showOpacityDialog=true}) {dx,dy,z->transform("D-pad",dx,dy,z)}
                     }
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(),horizontalAlignment=Alignment.CenterHorizontally) {
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().then(if (bareControls) Modifier else Modifier.retroBezel()).padding(6.dp),contentAlignment=Alignment.Center) {
                         val fittedWidth = minOf(maxWidth, maxHeight * previewAspectRatio) * (settings.gameScreenScalePercent.coerceIn(60,100)/100f)
                         Box(Modifier.width(fittedWidth).aspectRatio(previewAspectRatio).background(Color.Black))
                     }
@@ -2724,19 +2728,19 @@ private fun TouchLayoutEditorScreen(
                         EditorControl("START",5,settings.startSizeDp,settings.startOffsetXDp,settings.startOffsetYDp,Modifier,selected=="START",density,settings.opacityPercent/100f,{selected="START"},{showOpacityDialog=true}) {dx,dy,z->transform("START",dx,dy,z)}
                     }
                 }
-                NexoraControlShell(Modifier.width(224.dp).fillMaxHeight(), transparent = settings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)) {
+                NexoraControlShell(Modifier.width(sideWidth).fillMaxHeight(), transparent = true) {
                     Box(Modifier.fillMaxSize().padding(8.dp)) {
-                        EditorControl("R",13,settings.rSizeDp,settings.rOffsetXDp,settings.rOffsetYDp,Modifier.align(Alignment.TopEnd),selected=="R",density,settings.opacityPercent/100f,{selected="R"},{showOpacityDialog=true}) {dx,dy,z->transform("R",dx,dy,z)}
+                        EditorControl("R",13,settings.rSizeDp.coerceAtMost(shoulderLimit),settings.rOffsetXDp,settings.rOffsetYDp,Modifier.align(Alignment.TopEnd),selected=="R",density,settings.opacityPercent/100f,{selected="R"},{showOpacityDialog=true}) {dx,dy,z->transform("R",dx,dy,z)}
                         Row(Modifier.align(Alignment.CenterEnd),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
-                            EditorControl("B",9,settings.bSizeDp,settings.bOffsetXDp,settings.bOffsetYDp,Modifier,selected=="B",density,settings.opacityPercent/100f,{selected="B"},{showOpacityDialog=true}) {dx,dy,z->transform("B",dx,dy,z)}
-                            EditorControl("A",7,settings.aSizeDp,settings.aOffsetXDp,settings.aOffsetYDp,Modifier,selected=="A",density,settings.opacityPercent/100f,{selected="A"},{showOpacityDialog=true}) {dx,dy,z->transform("A",dx,dy,z)}
+                            EditorControl("B",9,settings.bSizeDp.coerceAtMost(actionLimit),settings.bOffsetXDp,settings.bOffsetYDp,Modifier,selected=="B",density,settings.opacityPercent/100f,{selected="B"},{showOpacityDialog=true}) {dx,dy,z->transform("B",dx,dy,z)}
+                            EditorControl("A",7,settings.aSizeDp.coerceAtMost(actionLimit),settings.aOffsetXDp,settings.aOffsetYDp,Modifier,selected=="A",density,settings.opacityPercent/100f,{selected="A"},{showOpacityDialog=true}) {dx,dy,z->transform("A",dx,dy,z)}
                         }
                     }
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().padding(horizontal=10.dp, vertical=8.dp),verticalArrangement=Arrangement.SpaceBetween,horizontalAlignment=Alignment.CenterHorizontally) {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
+            Column(Modifier.fillMaxSize().padding(horizontal=8.dp, vertical=8.dp),verticalArrangement=Arrangement.SpaceBetween,horizontalAlignment=Alignment.CenterHorizontally) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().then(if (bareControls) Modifier else Modifier.retroHousing(20.dp)).padding(10.dp).then(if (bareControls) Modifier else Modifier.retroBezel()).padding(7.dp),contentAlignment=Alignment.Center) {
                     val fittedWidth = minOf(maxWidth, maxHeight * previewAspectRatio) * (settings.gameScreenScalePercent.coerceIn(60,100)/100f)
                     Box(
                         Modifier.width(fittedWidth).aspectRatio(previewAspectRatio)
@@ -2759,17 +2763,18 @@ private fun TouchLayoutEditorScreen(
                             .then(if (selected == "Tela") Modifier.border(1.dp, NexoraPink, RoundedCornerShape(4.dp)) else Modifier)
                     )
                 }
-                NexoraControlShell(Modifier.fillMaxWidth(), transparent = settings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)) {
+                if (!bareControls) RetroHinge()
+                NexoraControlShell(Modifier.fillMaxWidth().padding(bottom=4.dp), transparent = bareControls) {
                     Column(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                            EditorControl("L",11,settings.lSizeDp,settings.lOffsetXDp,settings.lOffsetYDp,Modifier,selected=="L",density,settings.opacityPercent/100f,{selected="L"},{showOpacityDialog=true}) {dx,dy,z->transform("L",dx,dy,z)}
-                            EditorControl("R",13,settings.rSizeDp,settings.rOffsetXDp,settings.rOffsetYDp,Modifier,selected=="R",density,settings.opacityPercent/100f,{selected="R"},{showOpacityDialog=true}) {dx,dy,z->transform("R",dx,dy,z)}
+                            EditorControl("L",11,settings.lSizeDp.coerceAtMost(shoulderLimit),settings.lOffsetXDp,settings.lOffsetYDp,Modifier,selected=="L",density,settings.opacityPercent/100f,{selected="L"},{showOpacityDialog=true}) {dx,dy,z->transform("L",dx,dy,z)}
+                            EditorControl("R",13,settings.rSizeDp.coerceAtMost(shoulderLimit),settings.rOffsetXDp,settings.rOffsetYDp,Modifier,selected=="R",density,settings.opacityPercent/100f,{selected="R"},{showOpacityDialog=true}) {dx,dy,z->transform("R",dx,dy,z)}
                         }
                         Row(Modifier.fillMaxWidth().padding(horizontal=4.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                            EditorControl("D-pad",0,settings.dpadSizeDp,settings.dpadOffsetXDp,settings.dpadOffsetYDp,Modifier,selected=="D-pad",density,settings.opacityPercent/100f,{selected="D-pad"},{showOpacityDialog=true}) {dx,dy,z->transform("D-pad",dx,dy,z)}
+                            EditorControl("D-pad",0,settings.dpadSizeDp.coerceAtMost(dpadLimit),settings.dpadOffsetXDp,settings.dpadOffsetYDp,Modifier,selected=="D-pad",density,settings.opacityPercent/100f,{selected="D-pad"},{showOpacityDialog=true}) {dx,dy,z->transform("D-pad",dx,dy,z)}
                             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                EditorControl("B",9,settings.bSizeDp,settings.bOffsetXDp,settings.bOffsetYDp,Modifier,selected=="B",density,settings.opacityPercent/100f,{selected="B"},{showOpacityDialog=true}) {dx,dy,z->transform("B",dx,dy,z)}
-                                EditorControl("A",7,settings.aSizeDp,settings.aOffsetXDp,settings.aOffsetYDp,Modifier,selected=="A",density,settings.opacityPercent/100f,{selected="A"},{showOpacityDialog=true}) {dx,dy,z->transform("A",dx,dy,z)}
+                                EditorControl("B",9,settings.bSizeDp.coerceAtMost(actionLimit),settings.bOffsetXDp,settings.bOffsetYDp,Modifier,selected=="B",density,settings.opacityPercent/100f,{selected="B"},{showOpacityDialog=true}) {dx,dy,z->transform("B",dx,dy,z)}
+                                EditorControl("A",7,settings.aSizeDp.coerceAtMost(actionLimit),settings.aOffsetXDp,settings.aOffsetYDp,Modifier,selected=="A",density,settings.opacityPercent/100f,{selected="A"},{showOpacityDialog=true}) {dx,dy,z->transform("A",dx,dy,z)}
                             }
                         }
                         Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -2799,7 +2804,7 @@ private fun TouchLayoutEditorScreen(
                     onValueChange = { onSettingsChange(settings.copy(gameScreenScalePercent=it.roundToInt().coerceIn(60,100))) },
                     valueRange = 60f..100f
                 )
-                Text("${settings.gameScreenScalePercent}%", color = NexoraMuted, fontSize = 9.sp)
+                Text("${settings.gameScreenScalePercent.coerceIn(60,100)}%", color = NexoraMuted, fontSize = 9.sp)
             }
             TextButton(onClick = { onSettingsChange(settings.copy(gameScreenScalePercent=100, gameScreenOffsetXDp=0, gameScreenOffsetYDp=0)) }) {
                 Text("Centralizar tela", color = NexoraMuted, fontSize = 9.sp)
