@@ -494,10 +494,12 @@ Java_com_nexora_app_NativeBridge_nativeLoadRom(
     mCoreOptions options{};
     // Leave headroom in the emulator mixer to reduce harsh/clipped output.
     options.volume = 0x60;
-    options.useBios = false;
-    // No BIOS file is bundled or supplied in this milestone. Explicitly skip
-    // the BIOS boot path so the CPU starts at the cartridge entry point.
-    options.skipBios = true;
+    // Diagnostic candidate 0.6.2: enable mGBA's BIOS path so it can use
+    // its built-in HLE BIOS when no external GBA BIOS file is supplied.
+    // This isolates whether starting directly at the cartridge entry point
+    // (the 0.6.1 behavior) is related to Final Fantasy I & II's bad graphics.
+    options.useBios = true;
+    options.skipBios = false;
     mCoreConfigLoadDefaults(&core->config, &options);
     mCoreLoadForeignConfig(core, &core->config);
     // Keep a max-width stride for GBA, GB/GBC, and optional SGB output.
@@ -620,6 +622,32 @@ Java_com_nexora_app_NativeBridge_nativeRunFrame(
         std::chrono::duration_cast<std::chrono::nanoseconds>(transferFinished - coreFinished).count()
     );
 #endif
+    // Release-enabled diagnostic: sample the active pixels and verify JNI readback.
+    if (gFrameCount == 0 || (gFrameCount + 1) % 120 == 0) {
+        uint32_t rawHash = 2166136261u;
+        uint32_t argbHash = 2166136261u;
+        uint32_t readHash = 2166136261u;
+        static std::array<jint, kMaxVideoWidth * kMaxVideoHeight> readback{};
+        env->GetIntArrayRegion(output, 0, pixelCount, readback.data());
+        if (env->ExceptionCheck()) return JNI_FALSE;
+        unsigned mismatches = 0;
+        unsigned whitePixels = 0;
+        for (int y = 0; y < gVideoHeight; ++y) {
+            for (int x = 0; x < gVideoWidth; ++x) {
+                const size_t i = static_cast<size_t>(y) * gVideoWidth + x;
+                rawHash = (rawHash ^ static_cast<uint32_t>(gVideoBuffer[static_cast<size_t>(y) * kMaxVideoWidth + x])) * 16777619u;
+                argbHash = (argbHash ^ static_cast<uint32_t>(androidPixelBuffer[i])) * 16777619u;
+                readHash = (readHash ^ static_cast<uint32_t>(readback[i])) * 16777619u;
+                mismatches += readback[i] != androidPixelBuffer[i];
+                whitePixels += static_cast<uint32_t>(androidPixelBuffer[i]) == 0xFFFFFFFFu;
+            }
+        }
+        __android_log_print(ANDROID_LOG_INFO, kLogTag,
+            "FRAME_DIAG frame=%llu width=%d height=%d pitch=%d color_bytes=%zu raw=%08x argb=%08x jni=%08x mismatch=%u white=%u core_ms=%.3f",
+            static_cast<unsigned long long>(gFrameCount + 1), gVideoWidth, gVideoHeight,
+            kMaxVideoWidth, sizeof(color_t), rawHash, argbHash, readHash, mismatches, whitePixels,
+            std::chrono::duration<double, std::milli>(coreFinished - coreStarted).count());
+    }
     ++gFrameCount;
 #if !defined(NDEBUG)
     if (gFrameCount % 300 == 0) {

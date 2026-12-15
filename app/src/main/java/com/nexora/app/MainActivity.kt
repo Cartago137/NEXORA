@@ -59,7 +59,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Slider
 import androidx.compose.material3.TextField
@@ -116,13 +115,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 
-private val NexoraBackground = Color(0xFF100B18)
-private val NexoraPanel = Color(0xFF1D1428)
-private val NexoraPanelLight = Color(0xFF291D38)
-private val NexoraPurple = Color(0xFF8B5CF6)
-private val NexoraPink = Color(0xFFE879A8)
-private val NexoraText = Color(0xFFF4EFFA)
-private val NexoraMuted = Color(0xFFB7AFC2)
 
 private enum class NexoraTab { HOME, LIBRARY, HISTORY, SETTINGS }
 
@@ -352,7 +344,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            MaterialTheme {
+            NexoraTheme {
                 // Keep the launcher path independent from JNI/native core startup.
                 // The native engine is initialized only when the user starts a game.
                 NexoraApp(
@@ -441,6 +433,7 @@ private fun NexoraApp(
 ) {
     var selectedTab by remember { mutableStateOf(NexoraTab.HOME) }
     var activeGameName by remember { mutableStateOf<String?>(null) }
+    var activeGameUri by remember { mutableStateOf<String?>(null) }
     var activeGameSaveKey by remember { mutableStateOf<String?>(null) }
     var gamePendingRemoval by remember { mutableStateOf<GameEntry?>(null) }
     var removalFailed by remember { mutableStateOf(false) }
@@ -714,22 +707,17 @@ private fun NexoraApp(
         }
     }
 
-    var lastPlayedUri by remember {
-        mutableStateOf(
-            context.getSharedPreferences("nexora_home", android.content.Context.MODE_PRIVATE)
-                .getString("last_played_uri", null)
-        )
-    }
+    var playHistory by remember { mutableStateOf(PlayHistoryStore.load(context)) }
+    val gamesByUri = games.associateBy { it.uri }
+    val visibleHistory = playHistory.filter { it.uri in gamesByUri }
     val startGame: (GameEntry) -> Unit = { game ->
         onPlayGame(game) { status ->
             if (status == 4) {
                 activeGameName = game.name
+                activeGameUri = game.uri
                 activeGameSaveKey = gameStateKey(game.uri)
-                lastPlayedUri = game.uri
-                context.getSharedPreferences("nexora_home", android.content.Context.MODE_PRIVATE)
-                    .edit()
-                    .putString("last_played_uri", game.uri)
-                    .apply()
+                playHistory = recordGameLaunch(playHistory, game.uri, System.currentTimeMillis())
+                PlayHistoryStore.save(context, playHistory)
             }
         }
     }
@@ -738,46 +726,12 @@ private fun NexoraApp(
         Row(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             if (activeGameName == null && !showTouchEditor) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 22.dp, vertical = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 4.dp, height = 38.dp)
-                            .background(NexoraPurple, RoundedCornerShape(4.dp))
-                    )
-                    androidx.compose.foundation.Image(
-                        painter = painterResource(R.drawable.nexora_cat_mascot),
-                        contentDescription = stringResource(R.string.app_name),
-                        modifier = Modifier
-                            .padding(start = 9.dp)
-                            .size(42.dp)
-                    )
-                    Column(modifier = Modifier.padding(start = 10.dp)) {
-                        Text(
-                            text = stringResource(R.string.brand_name),
-                            color = NexoraText,
-                            fontSize = 25.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 4.sp
-                        )
-                        Text(
-                            text = stringResource(R.string.app_tagline),
-                            color = NexoraMuted,
-                            fontSize = 9.sp,
-                            letterSpacing = 2.sp
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Text("●", color = NexoraPink, fontSize = 12.sp)
-                }
+                NexoraApprovedHeader(compact = isLandscape)
             }
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 if (activeGameName != null) {
+                    val playingUri = activeGameUri
                     PlayerScreen(
                         gameName = activeGameName!!,
                         saveStateKey = activeGameSaveKey ?: gameStateKey(activeGameName!!),
@@ -785,6 +739,13 @@ private fun NexoraApp(
                         backgroundSettings = backgroundSettings,
                         isAppInForeground = isAppInForeground,
                         isLinkConnected = linkTransport != null || linkBusy,
+                        trackPlayTime = !showLinkDialog,
+                        onPlayedMillis = { elapsed ->
+                            if (playingUri != null && elapsed > 0L) {
+                                playHistory = addPlayedDuration(playHistory, playingUri, elapsed)
+                                PlayHistoryStore.save(context, playHistory)
+                            }
+                        },
                         onOpenLink = {
                             hostIp = WifiLinkTransport.localIpv4Address()
                             showLinkDialog = true
@@ -793,6 +754,7 @@ private fun NexoraApp(
                             disconnectLink()
                             onExitGame()
                             activeGameName = null
+                            activeGameUri = null
                             activeGameSaveKey = null
                         }
                     )
@@ -954,16 +916,21 @@ private fun NexoraApp(
                         )
                     }
                 } else when (selectedTab) {
-                    NexoraTab.HOME -> NexoraHomeScreen(
+                    NexoraTab.HOME -> NexoraApprovedHome(
                         games = games,
-                        featuredGame = games.firstOrNull { it.uri == lastPlayedUri } ?: games.firstOrNull(),
-                        isLastPlayed = lastPlayedUri != null && games.any { it.uri == lastPlayedUri },
+                        history = visibleHistory,
+                        missingGameUris = missingGameUris,
+                        isLoading = isLoadingGame,
+                        onPlay = startGame,
                         onImportGame = {
                             selectedTab = NexoraTab.LIBRARY
                             onImportGame()
                         },
                         onOpenLibrary = { selectedTab = NexoraTab.LIBRARY },
-                        onPlayGame = startGame
+                        onOpenHistory = { selectedTab = NexoraTab.HISTORY },
+                        onUpdateGame = onUpdateGame,
+                        message = libraryMessage,
+                        onClearMessage = onClearLibraryMessage
                     )
                     NexoraTab.LIBRARY -> LibraryScreen(
                         games = games,
@@ -983,7 +950,16 @@ private fun NexoraApp(
                             gamePendingRemoval = game
                         }
                     )
-                    NexoraTab.HISTORY -> HistoryScreen()
+                    NexoraTab.HISTORY -> HistoryScreen(
+                        history = visibleHistory,
+                        gamesByUri = gamesByUri,
+                        missingGameUris = missingGameUris,
+                        isLoading = isLoadingGame,
+                        message = libraryMessage,
+                        onClearMessage = onClearLibraryMessage,
+                        onOpenLibrary = { selectedTab = NexoraTab.LIBRARY },
+                        onPlay = startGame
+                    )
                     NexoraTab.SETTINGS -> if (showTouchEditor) {
                         TouchLayoutEditorScreen(
                             settings = touchControlSettings,
@@ -1019,12 +995,12 @@ private fun NexoraApp(
             }
 
             if (activeGameName == null && !isLandscape && !showTouchEditor) {
-                BottomNavigation(selectedTab = selectedTab, onSelect = { selectedTab = it })
+                NexoraApprovedNavigation(selectedTab.ordinal, false) { selectedTab = NexoraTab.entries[it] }
             }
             }
 
             if (activeGameName == null && isLandscape && !showTouchEditor) {
-                SideNavigation(selectedTab = selectedTab, onSelect = { selectedTab = it })
+                NexoraApprovedNavigation(selectedTab.ordinal, true) { selectedTab = NexoraTab.entries[it] }
             }
         }
     }
@@ -1093,6 +1069,8 @@ private fun PlayerScreen(
     backgroundSettings: BackgroundSettings,
     isAppInForeground: Boolean,
     isLinkConnected: Boolean,
+    trackPlayTime: Boolean,
+    onPlayedMillis: (Long) -> Unit,
     onOpenLink: () -> Unit,
     onExit: () -> Unit
 ) {
@@ -1113,6 +1091,9 @@ private fun PlayerScreen(
     val frameBitmap = remember(saveStateKey) {
         Bitmap.createBitmap(videoWidth, videoHeight, Bitmap.Config.ARGB_8888)
     }
+    // Compose draws this mutable bitmap while the emulation worker publishes frames.
+    // Use one lock for both the pixel write and the Canvas draw submission so the mutable source is never accessed concurrently.
+    val frameLock = remember(saveStateKey) { Any() }
     val frameImage = remember(saveStateKey, frameBitmap) { frameBitmap.asImageBitmap() }
     var frameReady by remember { mutableStateOf(false) }
     var frameError by remember { mutableStateOf(false) }
@@ -1120,6 +1101,28 @@ private fun PlayerScreen(
     var emulationSpeed by remember { mutableFloatStateOf(controlSettings.defaultSpeed) }
     var showFunctionsMenu by remember { mutableStateOf(false) }
     var functionsBusy by remember { mutableStateOf(false) }
+    // Count foreground time while the player is rendering, excluding options/link dialogs.
+    // Checkpoint periodically; cancellation commits the remaining measured interval.
+    val latestTimeCallback by rememberUpdatedState(onPlayedMillis)
+    val canTrackTime = frameReady && !frameError && isAppInForeground && !showFunctionsMenu && trackPlayTime
+    LaunchedEffect(saveStateKey, canTrackTime) {
+        if (!canTrackTime) return@LaunchedEffect
+        var checkpoint = android.os.SystemClock.elapsedRealtime()
+        fun flushTime() {
+            val now = android.os.SystemClock.elapsedRealtime()
+            val elapsed = (now - checkpoint).coerceAtLeast(0L)
+            checkpoint = now
+            if (elapsed > 0L) latestTimeCallback(elapsed)
+        }
+        try {
+            while (isActive) {
+                delay(30_000)
+                flushTime()
+            }
+        } finally {
+            flushTime()
+        }
+    }
     val context = LocalContext.current
     val functionsScope = rememberCoroutineScope()
     val stateFiles = remember(saveStateKey) {
@@ -1230,6 +1233,8 @@ private fun PlayerScreen(
             // The GBA runs at 16,777,216 / 280,896 Hz (about 59.7275 FPS).
             // Matching the hardware cadence prevents gradual audio/video drift.
             val targetFrameNanos = 16_742_706L
+            var diagnosticFrame = 0L
+            val diagnosticReadback = IntArray(videoWidth * videoHeight)
 
             while (isActive) {
                 // Keep Android audio consumption in step with emulation speed.
@@ -1259,7 +1264,22 @@ private fun PlayerScreen(
                         val success = NativeBridge.nativeRunFrame(pixelBuffer)
                         if (success) {
                             // Keep pixel conversion/copying off the UI thread.
-                            frameBitmap.setPixels(pixelBuffer, 0, videoWidth, 0, 0, videoWidth, videoHeight)
+                            synchronized(frameLock) {
+                                frameBitmap.setPixels(pixelBuffer, 0, videoWidth, 0, 0, videoWidth, videoHeight)
+                                diagnosticFrame++
+                                if (diagnosticFrame == 1L || diagnosticFrame % 120L == 0L) {
+                                    frameBitmap.getPixels(diagnosticReadback, 0, videoWidth, 0, 0, videoWidth, videoHeight)
+                                    var inputHash = 0x811c9dc5.toInt()
+                                    var bitmapHash = 0x811c9dc5.toInt()
+                                    var mismatches = 0
+                                    for (i in diagnosticReadback.indices) {
+                                        inputHash = (inputHash xor pixelBuffer[i]) * 16777619
+                                        bitmapHash = (bitmapHash xor diagnosticReadback[i]) * 16777619
+                                        if (pixelBuffer[i] != diagnosticReadback[i]) mismatches++
+                                    }
+                                    Log.i("NEXORA", "BITMAP_DIAG frame=$diagnosticFrame input=${inputHash.toUInt().toString(16)} bitmap=${bitmapHash.toUInt().toString(16)} mismatch=$mismatches")
+                                }
+                            }
                         }
                         success
                     }.getOrDefault(false)
@@ -1356,7 +1376,7 @@ private fun PlayerScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        GameFrame(frameError, frameReady, frameVersion, frameImage, videoAspectRatio, controlSettings.gameScreenScalePercent)
+                        GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio, controlSettings.gameScreenScalePercent)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
@@ -1406,7 +1426,7 @@ private fun PlayerScreen(
                         ),
                         contentAlignment = Alignment.Center
                     ) {
-                        GameFrame(frameError, frameReady, frameVersion, frameImage, videoAspectRatio, controlSettings.gameScreenScalePercent)
+                        GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio, controlSettings.gameScreenScalePercent)
                     }
                 }
                 GbaPortraitControlDeck(
@@ -1607,6 +1627,7 @@ private fun GameFrame(
     frameReady: Boolean,
     frameVersion: Int,
     frameImage: androidx.compose.ui.graphics.ImageBitmap,
+    frameLock: Any,
     aspectRatio: Float,
     scalePercent: Int = 100,
     clipOverlayControls: Boolean = false,
@@ -1631,11 +1652,13 @@ private fun GameFrame(
             ) {
                 Canvas(Modifier.fillMaxSize()) {
                     frameVersion.let { /* Snapshot read invalidates this draw scope. */ }
-                    drawImage(
-                        image = frameImage,
-                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                        filterQuality = FilterQuality.None
-                    )
+                    synchronized(frameLock) {
+                        drawImage(
+                            image = frameImage,
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                            filterQuality = FilterQuality.None
+                        )
+                    }
                 }
                 overlayControls?.invoke(this)
             }
@@ -2085,6 +2108,7 @@ private fun LibraryScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedFolderId by remember { mutableStateOf<String?>(null) }
     var selectedConsoleFilter by remember { mutableStateOf("ALL") }
+    var favoritesOnly by remember { mutableStateOf(false) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedGameUris by remember { mutableStateOf(setOf<String>()) }
     var showCreateFolder by remember { mutableStateOf(false) }
@@ -2093,7 +2117,6 @@ private fun LibraryScreen(
     var showRemoveSelectedDialog by remember { mutableStateOf(false) }
     var folderPendingDelete by remember { mutableStateOf<GameFolder?>(null) }
 
-    val configuration = LocalConfiguration.current
     val sortedFolders = folders.sortedByDescending { it.isPinned }
     val visibleGames = games
         .filter { game ->
@@ -2109,7 +2132,7 @@ private fun LibraryScreen(
                 "GBC" -> extension == "gbc"
                 else -> true
             }
-            matchesFolder && matchesConsole &&
+            matchesFolder && matchesConsole && (!favoritesOnly || game.isFavorite) &&
                 game.name.contains(searchQuery.trim(), ignoreCase = true)
         }
         .sortedWith(
@@ -2119,23 +2142,24 @@ private fun LibraryScreen(
         )
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = NexoraPagePadding, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.library_label), color = NexoraText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.library_game_count, games.size), color = NexoraMuted, fontSize = 12.sp)
+        NexoraScreenHeading(
+            title = stringResource(R.string.library_label),
+            subtitle = stringResource(R.string.library_game_count, games.size)
+        )
+        Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+            NexoraGradientAction(stringResource(R.string.add_games), onImportGame, Modifier.weight(1f))
+            TextButton(onClick = { showCreateFolder = true },modifier=Modifier.weight(1f)) {
+                Text(stringResource(R.string.create_folder), color = NexoraPink)
             }
-            TextButton(onClick = { showCreateFolder = true }) {
-                Text(stringResource(R.string.create_folder), color = NexoraPurple)
-            }
-            Button(onClick = onImportGame) {
-                Text(stringResource(R.string.add_games))
-            }
+        }
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            Checkbox(checked=favoritesOnly,onCheckedChange={favoritesOnly=it})
+            Text("Somente favoritos",color=NexoraText,fontSize=13.sp)
+            Spacer(Modifier.weight(1f))
+            Text("${visibleGames.size} de ${games.size}",color=NexoraMuted,fontSize=12.sp)
         }
 
         OutlinedTextField(
@@ -2335,9 +2359,8 @@ private fun LibraryScreen(
             }
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 460.dp)) {
-                val columns = if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 5 else 3
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(columns),
+                    columns = GridCells.Adaptive(minSize = 132.dp),
                     modifier = Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -2512,7 +2535,7 @@ private fun GameLibraryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(NexoraPanel, RoundedCornerShape(14.dp))
+            .nexoraCard(14.dp)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -2539,10 +2562,7 @@ private fun GameLibraryCard(
                 .clip(RoundedCornerShape(10.dp))
                 .clickable(enabled = !selectionMode && !isLoading && !isMissing, onClick = onPlay)
         ) {
-            GameCoverArtwork(
-                gameName = game.name,
-                modifier = Modifier.fillMaxSize()
-            )
+            NexoraCover(game, Modifier.fillMaxSize())
             if (isMissing) {
                 Box(
                     modifier = Modifier.fillMaxSize().background(Color(0xB5100B18)),
@@ -2552,26 +2572,16 @@ private fun GameLibraryCard(
                 }
             }
         }
-        val consoleLabel = when (game.name.substringAfterLast('.', "").lowercase(Locale.ROOT)) {
-            "gb" -> "GB"
-            "gbc" -> "GBC"
-            else -> "GBA"
-        }
-        Text(
-            consoleLabel,
-            color = NexoraPink,
-            fontSize = 8.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.7.sp
-        )
+        NexoraPlatform(consoleLabel(game.name))
         Text(
             game.name.substringBeforeLast('.'),
             color = NexoraText,
-            fontSize = 11.sp,
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2
         )
-        Text(formatFileSize(game.sizeBytes), color = NexoraMuted, fontSize = 9.sp, maxLines = 1)
+        Text(formatFileSize(game.sizeBytes), color = NexoraMuted, fontSize = 11.sp, maxLines = 1)
         if (selectionMode) {
             TextButton(onClick = onToggleSelect, modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -2581,9 +2591,10 @@ private fun GameLibraryCard(
                 )
             }
         } else {
-            TextButton(onClick = onPlay, enabled = !isLoading && !isMissing, modifier = Modifier.fillMaxWidth()) {
-                Text(if (isMissing) "Arquivo ausente" else stringResource(R.string.load_game), color = if (isMissing) NexoraPink else NexoraPurple, fontSize = 10.sp)
-            }
+            NexoraGradientAction(
+                if (isMissing) "Arquivo ausente" else stringResource(R.string.home_play),
+                onPlay, Modifier.fillMaxWidth(), enabled = !isLoading && !isMissing
+            )
             TextButton(onClick = onRemove, enabled = !isLoading, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.remove), color = NexoraPink, fontSize = 10.sp)
             }
@@ -2836,24 +2847,6 @@ private fun EditorControl(label:String,cell:Int,sizeDp:Int,offsetXDp:Int,offsetY
 }
 
 @Composable
-private fun HistoryScreen() {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().heightIn(min = 360.dp), contentAlignment = Alignment.Center) {
-            EmptyScreen(
-                eyebrow = stringResource(R.string.history_label),
-                title = stringResource(R.string.no_history_yet),
-                description = stringResource(R.string.history_empty_description),
-                symbol = "◷"
-            )
-        }
-        Spacer(Modifier.height(24.dp))
-    }
-}
-
-@Composable
 private fun EmptyScreen(eyebrow: String, title: String, description: String, symbol: String) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -2875,23 +2868,23 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
     var selectedCategory by remember { mutableStateOf("main") }
     var showResetControlsConfirmation by remember { mutableStateOf(false) }
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = NexoraPagePadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (selectedCategory != "main") TextButton(onClick = { selectedCategory = "main" }) { Text("‹", color = NexoraPurple, fontSize = 22.sp) }
-            Column {
-                Text(stringResource(R.string.settings_label), color = NexoraText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text(if (selectedCategory == "main") stringResource(R.string.settings_intro) else "Configurações organizadas por categoria", color = NexoraMuted, fontSize = 12.sp)
-            }
+            NexoraScreenHeading(
+                title = stringResource(R.string.settings_label),
+                subtitle = if (selectedCategory == "main") stringResource(R.string.settings_intro) else "Configurações organizadas por categoria"
+            )
         }
         when (selectedCategory) {
             "main" -> {
-                SettingsCategoryCard("🎮", "Controles", "Editor visual, posição e tamanho", NexoraPurple) { selectedCategory = "controls" }
-                SettingsCategoryCard("✦", "Aparência", "Temas e elementos visuais", NexoraPink) { selectedCategory = "appearance" }
-                SettingsCategoryCard("⚡", "Emulação", "Velocidade e desempenho", NexoraPurple) { selectedCategory = "emulation" }
-                SettingsCategoryCard("♫", "Áudio", "Volume e configurações sonoras", NexoraPink) { selectedCategory = "audio" }
-                SettingsCategoryCard("⚙", "Sistema", "Idioma, armazenamento e informações", NexoraPurple) { selectedCategory = "system" }
+                SettingsCategoryCard(NexoraGlyph.GAME, "Controles", "Editor visual, posição e tamanho", NexoraPurple) { selectedCategory = "controls" }
+                SettingsCategoryCard(NexoraGlyph.SPARK, "Aparência", "Temas e elementos visuais", NexoraPink) { selectedCategory = "appearance" }
+                SettingsCategoryCard(NexoraGlyph.SPEED, "Emulação", "Velocidade e desempenho", NexoraPurple) { selectedCategory = "emulation" }
+                SettingsCategoryCard(NexoraGlyph.AUDIO, "Áudio", "Volume e configurações sonoras", NexoraPink) { selectedCategory = "audio" }
+                SettingsCategoryCard(NexoraGlyph.SETTINGS, "Sistema", "Idioma, armazenamento e informações", NexoraPurple) { selectedCategory = "system" }
                 Text(stringResource(R.string.technical_status), color = NexoraPink, fontSize = 10.sp, letterSpacing = 1.5.sp)
                 val statusText = when (nativeStatus) {
                     2 -> stringResource(R.string.native_core_ready)
@@ -2902,8 +2895,8 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                 Text(statusText, color = NexoraMuted, fontSize = 11.sp)
             }
             "controls" -> {
-                SettingsCategoryCard("🎮", "Botões e personalizar", "Abra a tela de jogo para mover e redimensionar cada botão", NexoraPurple, onOpenTouchEditor)
-                Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SettingsCategoryCard(NexoraGlyph.GAME, "Botões e personalizar", "Abra a tela de jogo para mover e redimensionar cada botão", NexoraPurple, onOpenTouchEditor)
+                Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Opacidade dos controles", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Slider(modifier = Modifier.weight(1f), value = touchSettings.opacityPercent.toFloat(), onValueChange = { onTouchSettingsChange(touchSettings.copy(opacityPercent = it.roundToInt().coerceIn(0, 100))) }, valueRange = 0f..100f)
@@ -2956,7 +2949,7 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
             }
             "appearance" -> {
                 val appearanceIsLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-                Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Imagem de fundo", color = NexoraText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text("Escolha uma foto para personalizar o espaço atrás do jogo e dos controles. O NEXORA guarda uma cópia privada.", color = NexoraMuted, fontSize = 11.sp)
                     listOf(0 to "Sem imagem", 1 to "Tela inteira", 2 to "Somente laterais").forEach { (mode, label) ->
@@ -3039,7 +3032,7 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                 }
             }
             "emulation" -> {
-                Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Velocidade padrão", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Text("Define a velocidade inicial dos jogos. Você também pode alterá-la durante a partida pelo menu MENU.", color = NexoraMuted, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -3057,7 +3050,7 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                 }
             }
             "audio" -> {
-                Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Volume do jogo", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Slider(
@@ -3118,20 +3111,19 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
 }
 
 @Composable
-private fun SettingsCategoryCard(symbol: String, title: String, description: String, accent: Color, onClick: () -> Unit) {
+private fun SettingsCategoryCard(symbol: NexoraGlyph, title: String, description: String, accent: Color, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-            .background(NexoraPanel).border(1.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+        modifier = Modifier.fillMaxWidth().nexoraCard()
             .clickable(onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(symbol, color = accent, fontSize = 24.sp)
+        NexoraDrawGlyph(symbol, accent, Modifier.size(26.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Text(description, color = NexoraMuted, fontSize = 11.sp)
         }
-        Text("›", color = accent, fontSize = 24.sp)
+        NexoraDrawGlyph(NexoraGlyph.ARROW, accent, Modifier.size(18.dp))
     }
 }
 
