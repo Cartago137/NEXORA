@@ -1,5 +1,12 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-15 19:18 (Brasília, UTC−3) — 0.6.7 / 24 para teste
+
+- Última usada por contexto: 0.6.6 / 23 (sem leitura do aparelho). Usuário aprovou o tamanho em Pokémon Yellow e relatou som estourado e faixa superior. Captura 1080×2400 com cerca de 238 px de fundo descoberto. Vídeo mono AAC 44,1 kHz com pico de 0,253 da escala, sem prova de saturação na saída gravada. Causa sonora ainda incerta.
+- PR #53 em rascunho, fix/audio-wallpaper-0.6.7 a partir de 9802723, commit ec760cb76890040806eec9908216fd2f0188ca54. Fundo ocupa a janela e limita o deslocamento pelo zoom, inclusive no editor. Jogo e controles preservam proporção e recorte seguro. Filtro estéreo só para GB/GBC, reserva inicial de 32 ms, correção de deriva, liberação na pausa e AUDIO_DIAG para falhas de alimentação. Sem mudanças nos saves.
+- Actions 49660674783 concluída com sucesso, testes JVM e APK assinado. Artefato 16936264245, ZIP confere. APK SHA-256 927c9a0034378c436f12fff48fd472259c2fef9a2af8e62a67940b6b4c3e8978. Verificados assinatura v2 e conteúdo, certificado igual ao da 0.6.6, com.nexora.app, 0.6.7/24, arm64-v8a e x86_64.
+- Pendente no Moto G54: comparar mesma cena em 1×, pausar e retomar, testar aceleração, fundo antigo e zoom em ambas as orientações. Sem confirmação física de correção, sem merge ou publicação.
+
 ## 2026-12-15 19:02 (Brasília, UTC−3) — Plano de produto e verificação da 0.6.6
 
 - PR #52 em rascunho, feature/retro-hud-0.6.6. [Plano de produto](PLANO_PRODUTO.md) em e9a058d. Prioridade permanente em todas as telas: ação principal evidente, linguagem simples, retorno visível e opções avançadas sob demanda. Nesta etapa só houve mudanças de documentação.
