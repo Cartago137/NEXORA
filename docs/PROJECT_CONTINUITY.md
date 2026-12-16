@@ -1,5 +1,12 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-15 21:00 (Brasília, UTC−3) — Carcaça vertical 0.6.8 / 25
+
+- Última versão usada e confirmada no contexto: 0.6.7 / 24. Usuário aprovou áudio e confirmou que a faixa preta superior desapareceu. Preservar ambos. Pediu base menos compacta e tela integrada ao estilo SP.
+- PR #54 em rascunho, fix/sp-portrait-0.6.8 a partir de ffb18d0, compilação e7893cbb9d20b7fb327e58f68417fdf76e64dbf8. Reserva adaptativa para os botões, A/B em diagonal, moldura ao redor da imagem e dobradiça encostada nas duas partes. Editor ajustado. Mantidos áudio, fundo personalizado, horizontal e saves.
+- Actions 49678638242 concluída com sucesso, testes JVM de proporção e demais testes aprovados. Artefato 16946030501 com ZIP conferido. APK SHA-256 169783fcb608187fe06d56c29296002a74b3a6f02df03df1e29e4e553abb5fad, assinatura v2 e conteúdo verificados, certificado igual ao da 0.6.7. Manifesto com.nexora.app 0.6.8/25, arm64-v8a e x86_64.
+- Pendente: validação visual e conforto em GB/GBC/GBA na vertical sem foto personalizada, ajustes de posição e retorno após rotação. Sem merge ou publicação.
+
 ## 2026-12-15 20:53 (Brasília, UTC−3) — Áudio aprovado no aparelho
 
 - Última versão testada pelo usuário no contexto da entrega: 0.6.7 / 24, PR #53, fix/audio-wallpaper-0.6.7, compilação ec760cb76890040806eec9908216fd2f0188ca54. O usuário aprovou o áudio. Preservar esse resultado como referência para testes de regressão.
