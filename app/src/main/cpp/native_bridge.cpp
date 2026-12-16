@@ -494,11 +494,17 @@ Java_com_nexora_app_NativeBridge_nativeLoadRom(
     mCoreOptions options{};
     // Leave headroom in the emulator mixer to reduce harsh/clipped output.
     options.volume = 0x60;
-    options.useBios = false;
-    // No BIOS file is bundled or supplied in this milestone. Explicitly skip
-    // the BIOS boot path so the CPU starts at the cartridge entry point.
-    options.skipBios = true;
+    // Diagnostic candidate 0.6.2: enable mGBA's BIOS path so it can use
+    // its built-in HLE BIOS when no external GBA BIOS file is supplied.
+    // This isolates whether starting directly at the cartridge entry point
+    // (the 0.6.1 behavior) is related to Final Fantasy I & II's bad graphics.
+    options.useBios = true;
+    options.skipBios = false;
     mCoreConfigLoadDefaults(&core->config, &options);
+    // The launcher exposes handheld GB/GBC output, not a Super Game Boy TV border.
+    if (platform == mPLATFORM_GB) {
+        mCoreConfigSetIntValue(&core->config, "sgb.borders", 0);
+    }
     mCoreLoadForeignConfig(core, &core->config);
     // Keep a max-width stride for GBA, GB/GBC, and optional SGB output.
     core->setVideoBuffer(core, gVideoBuffer.data(), kMaxVideoWidth);
@@ -518,12 +524,17 @@ Java_com_nexora_app_NativeBridge_nativeLoadRom(
         return 3;
     }
 
-    logInfo("ROM load stage 8: ROM loaded; validating active video dimensions.");
+    // GB model selection takes place during reset. Querying the model-dependent
+    // desired size before reset can leave a 256x224 allocation for 160x144 output.
+    core->reset(core);
+    logInfo("ROM load stage 8: core reset; validating active video dimensions.");
     unsigned videoWidth = 0;
     unsigned videoHeight = 0;
     core->desiredVideoDimensions(core, &videoWidth, &videoHeight);
-    if (videoWidth == 0 || videoHeight == 0 ||
-        videoWidth > kMaxVideoWidth || videoHeight > kMaxVideoHeight) {
+    const unsigned expectedWidth = platform == mPLATFORM_GB ? 160u : 240u;
+    const unsigned expectedHeight = platform == mPLATFORM_GB ? 144u : 160u;
+    if (videoWidth != expectedWidth || videoHeight != expectedHeight) {
+        __android_log_print(ANDROID_LOG_ERROR, "NEXORA", "Unexpected handheld geometry %ux%u expected %ux%u", videoWidth, videoHeight, expectedWidth, expectedHeight);
         core->unloadROM(core);
         mCoreConfigDeinit(&core->config);
         core->deinit(core);
@@ -532,8 +543,7 @@ Java_com_nexora_app_NativeBridge_nativeLoadRom(
     gVideoWidth = static_cast<int>(videoWidth);
     gVideoHeight = static_cast<int>(videoHeight);
     gActivePlatform = platform;
-
-    core->reset(core);
+    __android_log_print(ANDROID_LOG_INFO, "NEXORA", "VIDEO_GEOMETRY platform=%d width=%u height=%u pitch=%d", static_cast<int>(platform), videoWidth, videoHeight, kMaxVideoWidth);
 
     // This pinned mGBA revision exposes audio through two blip channels.
     // Configure their resampling rate once, not on every audio read.
@@ -620,6 +630,32 @@ Java_com_nexora_app_NativeBridge_nativeRunFrame(
         std::chrono::duration_cast<std::chrono::nanoseconds>(transferFinished - coreFinished).count()
     );
 #endif
+    // Release-enabled diagnostic: sample the active pixels and verify JNI readback.
+    if (gFrameCount == 0 || (gFrameCount + 1) % 120 == 0) {
+        uint32_t rawHash = 2166136261u;
+        uint32_t argbHash = 2166136261u;
+        uint32_t readHash = 2166136261u;
+        static std::array<jint, kMaxVideoWidth * kMaxVideoHeight> readback{};
+        env->GetIntArrayRegion(output, 0, pixelCount, readback.data());
+        if (env->ExceptionCheck()) return JNI_FALSE;
+        unsigned mismatches = 0;
+        unsigned whitePixels = 0;
+        for (int y = 0; y < gVideoHeight; ++y) {
+            for (int x = 0; x < gVideoWidth; ++x) {
+                const size_t i = static_cast<size_t>(y) * gVideoWidth + x;
+                rawHash = (rawHash ^ static_cast<uint32_t>(gVideoBuffer[static_cast<size_t>(y) * kMaxVideoWidth + x])) * 16777619u;
+                argbHash = (argbHash ^ static_cast<uint32_t>(androidPixelBuffer[i])) * 16777619u;
+                readHash = (readHash ^ static_cast<uint32_t>(readback[i])) * 16777619u;
+                mismatches += readback[i] != androidPixelBuffer[i];
+                whitePixels += static_cast<uint32_t>(androidPixelBuffer[i]) == 0xFFFFFFFFu;
+            }
+        }
+        __android_log_print(ANDROID_LOG_INFO, kLogTag,
+            "FRAME_DIAG frame=%llu width=%d height=%d pitch=%d color_bytes=%zu raw=%08x argb=%08x jni=%08x mismatch=%u white=%u core_ms=%.3f",
+            static_cast<unsigned long long>(gFrameCount + 1), gVideoWidth, gVideoHeight,
+            kMaxVideoWidth, sizeof(color_t), rawHash, argbHash, readHash, mismatches, whitePixels,
+            std::chrono::duration<double, std::milli>(coreFinished - coreStarted).count());
+    }
     ++gFrameCount;
 #if !defined(NDEBUG)
     if (gFrameCount % 300 == 0) {

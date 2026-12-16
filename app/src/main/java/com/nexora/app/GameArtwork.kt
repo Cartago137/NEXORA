@@ -7,6 +7,13 @@ import android.net.Uri
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -240,37 +247,41 @@ internal object GameArtworkCatalog {
 internal fun GameCoverArtwork(
     gameName: String,
     modifier: Modifier = Modifier,
-    fallbackLabel: String = "GBA"
+    fallbackLabel: String = "GBA",
+    framed: Boolean = false,
+    platformBadge: Boolean = false
 ) {
     val context = LocalContext.current
     val artwork = GameArtworkCatalog.match(gameName)
     val bitmapState = produceState<Bitmap?>(initialValue = null, gameName, artwork?.first) {
+        value = null
         value = if (artwork == null) null else GameArtworkCatalog.load(context, artwork.first)
     }
 
-    Box(modifier = modifier.background(Color(0xFF21172E)), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val bitmap = bitmapState.value
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = artwork?.second ?: gameName,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit
-            )
-        } else {
-            Text(
-                gameName.firstOrNull()?.uppercase() ?: fallbackLabel,
-                color = Color(0xFF9B63FF),
-                fontSize = 48.sp,
-                fontWeight = FontWeight.Black
-            )
-            Text(
-                fallbackLabel,
-                modifier = Modifier.align(Alignment.BottomEnd),
-                color = Color(0xFFB7AFC2),
-                fontSize = 8.sp,
-                fontWeight = FontWeight.Bold
-            )
+        val ratio = bitmap?.let { it.width.toFloat() / it.height.toFloat() } ?: 1f
+        val fitted = fitDisplay(maxWidth.value, maxHeight.value, ratio)
+        val fittedWidth = fitted.width.dp
+        val fittedHeight = fitted.height.dp
+        val shape = RoundedCornerShape(8.dp)
+        val artModifier = Modifier.size(fittedWidth, fittedHeight)
+            .then(if (framed) Modifier.clip(shape).border(1.dp, NexoraLine, shape) else Modifier)
+        Box(artModifier.background(Color(0xFF21172E)), contentAlignment = Alignment.Center) {
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = artwork?.second ?: gameName,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+            } else {
+                Text(gameName.firstOrNull()?.uppercase() ?: fallbackLabel,
+                    color = NexoraPurple, fontSize = 32.sp, fontWeight = FontWeight.Black)
+            }
+            if (platformBadge) Box(Modifier.align(Alignment.BottomStart).padding(4.dp)) {
+                NexoraPlatform(fallbackLabel)
+            }
         }
     }
 }

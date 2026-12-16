@@ -46,6 +46,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -59,7 +62,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Slider
 import androidx.compose.material3.TextField
@@ -116,13 +118,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 
-private val NexoraBackground = Color(0xFF100B18)
-private val NexoraPanel = Color(0xFF1D1428)
-private val NexoraPanelLight = Color(0xFF291D38)
-private val NexoraPurple = Color(0xFF8B5CF6)
-private val NexoraPink = Color(0xFFE879A8)
-private val NexoraText = Color(0xFFF4EFFA)
-private val NexoraMuted = Color(0xFFB7AFC2)
 
 private enum class NexoraTab { HOME, LIBRARY, HISTORY, SETTINGS }
 
@@ -352,7 +347,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            MaterialTheme {
+            NexoraTheme {
                 // Keep the launcher path independent from JNI/native core startup.
                 // The native engine is initialized only when the user starts a game.
                 NexoraApp(
@@ -441,6 +436,7 @@ private fun NexoraApp(
 ) {
     var selectedTab by remember { mutableStateOf(NexoraTab.HOME) }
     var activeGameName by remember { mutableStateOf<String?>(null) }
+    var activeGameUri by remember { mutableStateOf<String?>(null) }
     var activeGameSaveKey by remember { mutableStateOf<String?>(null) }
     var gamePendingRemoval by remember { mutableStateOf<GameEntry?>(null) }
     var removalFailed by remember { mutableStateOf(false) }
@@ -714,22 +710,17 @@ private fun NexoraApp(
         }
     }
 
-    var lastPlayedUri by remember {
-        mutableStateOf(
-            context.getSharedPreferences("nexora_home", android.content.Context.MODE_PRIVATE)
-                .getString("last_played_uri", null)
-        )
-    }
+    var playHistory by remember { mutableStateOf(PlayHistoryStore.load(context)) }
+    val gamesByUri = games.associateBy { it.uri }
+    val visibleHistory = playHistory.filter { it.uri in gamesByUri }
     val startGame: (GameEntry) -> Unit = { game ->
         onPlayGame(game) { status ->
             if (status == 4) {
                 activeGameName = game.name
+                activeGameUri = game.uri
                 activeGameSaveKey = gameStateKey(game.uri)
-                lastPlayedUri = game.uri
-                context.getSharedPreferences("nexora_home", android.content.Context.MODE_PRIVATE)
-                    .edit()
-                    .putString("last_played_uri", game.uri)
-                    .apply()
+                playHistory = recordGameLaunch(playHistory, game.uri, System.currentTimeMillis())
+                PlayHistoryStore.save(context, playHistory)
             }
         }
     }
@@ -738,46 +729,12 @@ private fun NexoraApp(
         Row(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             if (activeGameName == null && !showTouchEditor) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 22.dp, vertical = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 4.dp, height = 38.dp)
-                            .background(NexoraPurple, RoundedCornerShape(4.dp))
-                    )
-                    androidx.compose.foundation.Image(
-                        painter = painterResource(R.drawable.nexora_cat_mascot),
-                        contentDescription = stringResource(R.string.app_name),
-                        modifier = Modifier
-                            .padding(start = 9.dp)
-                            .size(42.dp)
-                    )
-                    Column(modifier = Modifier.padding(start = 10.dp)) {
-                        Text(
-                            text = stringResource(R.string.brand_name),
-                            color = NexoraText,
-                            fontSize = 25.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 4.sp
-                        )
-                        Text(
-                            text = stringResource(R.string.app_tagline),
-                            color = NexoraMuted,
-                            fontSize = 9.sp,
-                            letterSpacing = 2.sp
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Text("●", color = NexoraPink, fontSize = 12.sp)
-                }
+                NexoraApprovedHeader(compact = isLandscape)
             }
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 if (activeGameName != null) {
+                    val playingUri = activeGameUri
                     PlayerScreen(
                         gameName = activeGameName!!,
                         saveStateKey = activeGameSaveKey ?: gameStateKey(activeGameName!!),
@@ -785,6 +742,14 @@ private fun NexoraApp(
                         backgroundSettings = backgroundSettings,
                         isAppInForeground = isAppInForeground,
                         isLinkConnected = linkTransport != null || linkBusy,
+                        trackPlayTime = !showLinkDialog,
+                        onControlSettingsChange = ::updateTouchControlSettings,
+                        onPlayedMillis = { elapsed ->
+                            if (playingUri != null && elapsed > 0L) {
+                                playHistory = addPlayedDuration(playHistory, playingUri, elapsed)
+                                PlayHistoryStore.save(context, playHistory)
+                            }
+                        },
                         onOpenLink = {
                             hostIp = WifiLinkTransport.localIpv4Address()
                             showLinkDialog = true
@@ -793,6 +758,7 @@ private fun NexoraApp(
                             disconnectLink()
                             onExitGame()
                             activeGameName = null
+                            activeGameUri = null
                             activeGameSaveKey = null
                         }
                     )
@@ -954,16 +920,21 @@ private fun NexoraApp(
                         )
                     }
                 } else when (selectedTab) {
-                    NexoraTab.HOME -> NexoraHomeScreen(
+                    NexoraTab.HOME -> NexoraApprovedHome(
                         games = games,
-                        featuredGame = games.firstOrNull { it.uri == lastPlayedUri } ?: games.firstOrNull(),
-                        isLastPlayed = lastPlayedUri != null && games.any { it.uri == lastPlayedUri },
+                        history = visibleHistory,
+                        missingGameUris = missingGameUris,
+                        isLoading = isLoadingGame,
+                        onPlay = startGame,
                         onImportGame = {
                             selectedTab = NexoraTab.LIBRARY
                             onImportGame()
                         },
                         onOpenLibrary = { selectedTab = NexoraTab.LIBRARY },
-                        onPlayGame = startGame
+                        onOpenHistory = { selectedTab = NexoraTab.HISTORY },
+                        onUpdateGame = onUpdateGame,
+                        message = libraryMessage,
+                        onClearMessage = onClearLibraryMessage
                     )
                     NexoraTab.LIBRARY -> LibraryScreen(
                         games = games,
@@ -983,7 +954,16 @@ private fun NexoraApp(
                             gamePendingRemoval = game
                         }
                     )
-                    NexoraTab.HISTORY -> HistoryScreen()
+                    NexoraTab.HISTORY -> HistoryScreen(
+                        history = visibleHistory,
+                        gamesByUri = gamesByUri,
+                        missingGameUris = missingGameUris,
+                        isLoading = isLoadingGame,
+                        message = libraryMessage,
+                        onClearMessage = onClearLibraryMessage,
+                        onOpenLibrary = { selectedTab = NexoraTab.LIBRARY },
+                        onPlay = startGame
+                    )
                     NexoraTab.SETTINGS -> if (showTouchEditor) {
                         TouchLayoutEditorScreen(
                             settings = touchControlSettings,
@@ -1019,12 +999,12 @@ private fun NexoraApp(
             }
 
             if (activeGameName == null && !isLandscape && !showTouchEditor) {
-                BottomNavigation(selectedTab = selectedTab, onSelect = { selectedTab = it })
+                NexoraApprovedNavigation(selectedTab.ordinal, false) { selectedTab = NexoraTab.entries[it] }
             }
             }
 
             if (activeGameName == null && isLandscape && !showTouchEditor) {
-                SideNavigation(selectedTab = selectedTab, onSelect = { selectedTab = it })
+                NexoraApprovedNavigation(selectedTab.ordinal, true) { selectedTab = NexoraTab.entries[it] }
             }
         }
     }
@@ -1093,6 +1073,9 @@ private fun PlayerScreen(
     backgroundSettings: BackgroundSettings,
     isAppInForeground: Boolean,
     isLinkConnected: Boolean,
+    trackPlayTime: Boolean,
+    onControlSettingsChange: (TouchControlSettings) -> Unit,
+    onPlayedMillis: (Long) -> Unit,
     onOpenLink: () -> Unit,
     onExit: () -> Unit
 ) {
@@ -1113,6 +1096,9 @@ private fun PlayerScreen(
     val frameBitmap = remember(saveStateKey) {
         Bitmap.createBitmap(videoWidth, videoHeight, Bitmap.Config.ARGB_8888)
     }
+    // Compose draws this mutable bitmap while the emulation worker publishes frames.
+    // Use one lock for both the pixel write and the Canvas draw submission so the mutable source is never accessed concurrently.
+    val frameLock = remember(saveStateKey) { Any() }
     val frameImage = remember(saveStateKey, frameBitmap) { frameBitmap.asImageBitmap() }
     var frameReady by remember { mutableStateOf(false) }
     var frameError by remember { mutableStateOf(false) }
@@ -1120,6 +1106,28 @@ private fun PlayerScreen(
     var emulationSpeed by remember { mutableFloatStateOf(controlSettings.defaultSpeed) }
     var showFunctionsMenu by remember { mutableStateOf(false) }
     var functionsBusy by remember { mutableStateOf(false) }
+    // Count foreground time while the player is rendering, excluding options/link dialogs.
+    // Checkpoint periodically; cancellation commits the remaining measured interval.
+    val latestTimeCallback by rememberUpdatedState(onPlayedMillis)
+    val canTrackTime = frameReady && !frameError && isAppInForeground && !showFunctionsMenu && trackPlayTime
+    LaunchedEffect(saveStateKey, canTrackTime) {
+        if (!canTrackTime) return@LaunchedEffect
+        var checkpoint = android.os.SystemClock.elapsedRealtime()
+        fun flushTime() {
+            val now = android.os.SystemClock.elapsedRealtime()
+            val elapsed = (now - checkpoint).coerceAtLeast(0L)
+            checkpoint = now
+            if (elapsed > 0L) latestTimeCallback(elapsed)
+        }
+        try {
+            while (isActive) {
+                delay(30_000)
+                flushTime()
+            }
+        } finally {
+            flushTime()
+        }
+    }
     val context = LocalContext.current
     val functionsScope = rememberCoroutineScope()
     val stateFiles = remember(saveStateKey) {
@@ -1183,7 +1191,7 @@ private fun PlayerScreen(
                         // Keep the device output well below clipping while the
                         // core mixer is also attenuated.
                         it.setVolume((controlSettings.audioVolumePercent / 100f).coerceIn(0f, 1f))
-                        it.play()
+                        // Start playback only when the core has supplied PCM.
                     }
             }
         }.getOrNull()
@@ -1195,6 +1203,8 @@ private fun PlayerScreen(
         audioJob = if (createdAudioTrack != null) {
             launch(Dispatchers.IO) {
                 val audioSamples = ShortArray(4_096)
+                val pcm = GamePcm(isGbFamily)
+                var started = false
                 while (isActive) {
                     val sampleFrames = runCatching {
                         NativeBridge.nativeReadAudio(audioSamples)
@@ -1202,10 +1212,12 @@ private fun PlayerScreen(
 
                     if (sampleFrames > 0) {
                         val sampleCount = sampleFrames * 2
-                        // Final digital headroom: avoid sending near-full-scale
-                        // samples to Android's output mixer.
-                        for (index in 0 until sampleCount) {
-                            audioSamples[index] = (audioSamples[index] * 0.60f).toInt().toShort()
+                        pcm.process(audioSamples, sampleFrames)
+                        if (!started) {
+                            // Accumulate about two frames in the native queue to absorb scheduling jitter.
+                            delay(32)
+                            createdAudioTrack.play()
+                            started = true
                         }
                         var offset = 0
                         while (offset < sampleCount && isActive) {
@@ -1230,6 +1242,9 @@ private fun PlayerScreen(
             // The GBA runs at 16,777,216 / 280,896 Hz (about 59.7275 FPS).
             // Matching the hardware cadence prevents gradual audio/video drift.
             val targetFrameNanos = 16_742_706L
+            var diagnosticFrame = 0L
+            val diagnosticReadback = IntArray(videoWidth * videoHeight)
+            var nextFrameNanos = System.nanoTime()
 
             while (isActive) {
                 // Keep Android audio consumption in step with emulation speed.
@@ -1253,13 +1268,28 @@ private fun PlayerScreen(
                     if (speedApplied) appliedAudioSpeed = emulationSpeed
                 }
 
-                val frameStartNanos = System.nanoTime()
+
                 val rendered = withContext(Dispatchers.Default) {
                     runCatching {
                         val success = NativeBridge.nativeRunFrame(pixelBuffer)
                         if (success) {
                             // Keep pixel conversion/copying off the UI thread.
-                            frameBitmap.setPixels(pixelBuffer, 0, videoWidth, 0, 0, videoWidth, videoHeight)
+                            synchronized(frameLock) {
+                                frameBitmap.setPixels(pixelBuffer, 0, videoWidth, 0, 0, videoWidth, videoHeight)
+                                diagnosticFrame++
+                                if (diagnosticFrame == 1L || diagnosticFrame % 120L == 0L) {
+                                    frameBitmap.getPixels(diagnosticReadback, 0, videoWidth, 0, 0, videoWidth, videoHeight)
+                                    var inputHash = 0x811c9dc5.toInt()
+                                    var bitmapHash = 0x811c9dc5.toInt()
+                                    var mismatches = 0
+                                    for (i in diagnosticReadback.indices) {
+                                        inputHash = (inputHash xor pixelBuffer[i]) * 16777619
+                                        bitmapHash = (bitmapHash xor diagnosticReadback[i]) * 16777619
+                                        if (pixelBuffer[i] != diagnosticReadback[i]) mismatches++
+                                    }
+                                    Log.i("NEXORA", "BITMAP_DIAG frame=$diagnosticFrame input=${inputHash.toUInt().toString(16)} bitmap=${bitmapHash.toUInt().toString(16)} mismatch=$mismatches")
+                                }
+                            }
                         }
                         success
                     }.getOrDefault(false)
@@ -1276,7 +1306,11 @@ private fun PlayerScreen(
                 frameVersion++
 
                 val frameIntervalNanos = (targetFrameNanos / emulationSpeed).toLong()
-                val remainingNanos = frameIntervalNanos - (System.nanoTime() - frameStartNanos)
+                nextFrameNanos += frameIntervalNanos
+                val now = System.nanoTime()
+                // Carry fractional delays forward, but never replay a long UI stall.
+                if (now - nextFrameNanos > 2 * frameIntervalNanos) nextFrameNanos = now
+                val remainingNanos = nextFrameNanos - now
                 if (remainingNanos > 0L) {
                     delay((remainingNanos / 1_000_000L).coerceAtLeast(1L))
                 } else {
@@ -1284,16 +1318,19 @@ private fun PlayerScreen(
                 }
             }
         } finally {
-            audioJob?.cancelAndJoin()
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    audioTrack?.pause()
-                    audioTrack?.flush()
-                    audioTrack?.release()
+            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+                audioJob?.cancelAndJoin()
+                audioTrack?.let { track ->
+                    runCatching {
+                        Log.i("NEXORA", "AUDIO_DIAG underruns=${track.underrunCount} gb=$isGbFamily")
+                        track.pause()
+                        track.flush()
+                    }
+                    runCatching { track.release() }
                 }
+                NativeBridge.nativeSetKeys(0)
+                NativeBridge.nativeClearAudio()
             }
-            NativeBridge.nativeSetKeys(0)
-            NativeBridge.nativeClearAudio()
         }
     }
 
@@ -1307,7 +1344,7 @@ private fun PlayerScreen(
     }
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(NexoraBackground)
+        modifier = Modifier.fillMaxSize().background(Color.Black)
     ) {
         val isLandscape = maxWidth > maxHeight
         val selectedBackgroundPath = backgroundSettings.imagePath(isLandscape)
@@ -1322,100 +1359,121 @@ private fun PlayerScreen(
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     scaleX = backgroundSettings.cropScale
                     scaleY = backgroundSettings.cropScale
-                    translationX = size.width * backgroundSettings.cropOffsetX
-                    translationY = size.height * backgroundSettings.cropOffsetY
+                    translationX = size.width * wallpaperOffset(backgroundSettings.cropOffsetX, backgroundSettings.cropScale)
+                    translationY = size.height * wallpaperOffset(backgroundSettings.cropOffsetY, backgroundSettings.cropScale)
                 },
                 contentScale = ContentScale.Crop
             )
         }
 
-        if (isLandscape) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                NexoraControlShell(
-                    modifier = Modifier.width(224.dp).fillMaxHeight(),
-                    transparent = controlSettings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+            val customBackground = backgroundSettings.mode != 0 && backgroundBitmap != null
+            val bareControls = controlSettings.controlsOnGameScreen || customBackground
+            val sideWidth = (maxWidth * 0.23f).coerceAtMost(184.dp)
+            val sideDpadLimit = (sideWidth.value - 16f).toInt().coerceAtLeast(40)
+            val sideActionLimit = ((sideWidth.value - 20f) / 2f).toInt().coerceAtLeast(24)
+            val sideShoulderLimit = ((sideWidth.value - 16f) / (198f / 76f)).toInt().coerceAtLeast(24)
+            if (isLandscape && bareControls) {
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp)
+                        .then(if (bareControls) Modifier else Modifier.retroHousing(18.dp)).padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(Modifier.fillMaxSize().padding(8.dp)) {
-                        if (!isGbFamily) {
-                            Box(Modifier.align(Alignment.TopStart)) {
-                                GbaControl("L", 1 shl 9, shoulderSize = controlSettings.lSizeDp, systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.lOffsetXDp, offsetYDp = controlSettings.lOffsetYDp)
-                            }
-                        }
-                        Box(Modifier.align(Alignment.CenterStart)) {
-                            GbaDPad(sizeDp = controlSettings.dpadSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.dpadOffsetXDp, offsetYDp = controlSettings.dpadOffsetYDp)
-                        }
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        GameFrame(frameError, frameReady, frameVersion, frameImage, videoAspectRatio, controlSettings.gameScreenScalePercent)
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                    NexoraControlShell(
+                        modifier = Modifier.width(sideWidth).fillMaxHeight(),
+                        transparent = true
                     ) {
-                        GbaMenuControl(onClick = { showFunctionsMenu = true }, sizeDp = controlSettings.menuSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.menuOffsetXDp, offsetYDp = controlSettings.menuOffsetYDp)
-                        Spacer(Modifier.width(8.dp))
-                        GbaControl("SELECT", 1 shl 2, systemButtonSize = controlSettings.selectSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.selectOffsetXDp, offsetYDp = controlSettings.selectOffsetYDp)
-                        Spacer(Modifier.width(8.dp))
-                        GbaControl("START", 1 shl 3, systemButtonSize = controlSettings.startSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.startOffsetXDp, offsetYDp = controlSettings.startOffsetYDp)
-                    }
-                }
-
-                NexoraControlShell(
-                    modifier = Modifier.width(224.dp).fillMaxHeight(),
-                    transparent = controlSettings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)
-                ) {
-                    Box(Modifier.fillMaxSize().padding(8.dp)) {
-                        if (!isGbFamily) {
-                            Box(Modifier.align(Alignment.TopEnd)) {
-                                GbaControl("R", 1 shl 8, shoulderSize = controlSettings.rSizeDp, systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.rOffsetXDp, offsetYDp = controlSettings.rOffsetYDp)
+                        Box(Modifier.fillMaxSize().padding(8.dp)) {
+                            if (!isGbFamily) {
+                                Box(Modifier.align(Alignment.TopStart)) {
+                                    GbaControl("L", 1 shl 9, shoulderSize = controlSettings.lSizeDp.coerceAtMost(sideShoulderLimit), systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.lOffsetXDp, offsetYDp = controlSettings.lOffsetYDp)
+                                }
                             }
+                            Box(Modifier.align(Alignment.CenterStart)) {
+                                GbaDPad(sizeDp = controlSettings.dpadSizeDp.coerceAtMost(sideDpadLimit), opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.dpadOffsetXDp, offsetYDp = controlSettings.dpadOffsetYDp)
+                            }
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth().then(if (bareControls) Modifier else Modifier.retroBezel()).padding(6.dp), contentAlignment = Alignment.Center) {
+                            GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio, controlSettings.gameScreenScalePercent, offsetXDp = controlSettings.gameScreenOffsetXDp, offsetYDp = controlSettings.gameScreenOffsetYDp)
                         }
                         Row(
-                            modifier = Modifier.align(Alignment.CenterEnd),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                            horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            GbaControl("B", 1 shl 1, controlSize = controlSettings.bSizeDp, systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.bOffsetXDp, offsetYDp = controlSettings.bOffsetYDp)
-                            GbaControl("A", 1 shl 0, controlSize = controlSettings.aSizeDp, systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.aOffsetXDp, offsetYDp = controlSettings.aOffsetYDp)
+                            GbaMenuControl(onClick = { showFunctionsMenu = true }, sizeDp = controlSettings.menuSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.menuOffsetXDp, offsetYDp = controlSettings.menuOffsetYDp)
+                            Spacer(Modifier.width(8.dp))
+                            GbaControl("SELECT", 1 shl 2, systemButtonSize = controlSettings.selectSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.selectOffsetXDp, offsetYDp = controlSettings.selectOffsetYDp)
+                            Spacer(Modifier.width(8.dp))
+                            GbaControl("START", 1 shl 3, systemButtonSize = controlSettings.startSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.startOffsetXDp, offsetYDp = controlSettings.startOffsetYDp)
+                        }
+                    }
+
+                    NexoraControlShell(
+                        modifier = Modifier.width(sideWidth).fillMaxHeight(),
+                        transparent = true
+                    ) {
+                        Box(Modifier.fillMaxSize().padding(8.dp)) {
+                            if (!isGbFamily) {
+                                Box(Modifier.align(Alignment.TopEnd)) {
+                                    GbaControl("R", 1 shl 8, shoulderSize = controlSettings.rSizeDp.coerceAtMost(sideShoulderLimit), systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.rOffsetXDp, offsetYDp = controlSettings.rOffsetYDp)
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.align(Alignment.CenterEnd),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                GbaControl("B", 1 shl 1, controlSize = controlSettings.bSizeDp.coerceAtMost(sideActionLimit), systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.bOffsetXDp, offsetYDp = controlSettings.bOffsetYDp)
+                                GbaControl("A", 1 shl 0, controlSize = controlSettings.aSizeDp.coerceAtMost(sideActionLimit), systemButtonSize = controlSettings.systemButtonSizeDp, opacity = controlSettings.opacityPercent / 100f, offsetXDp = controlSettings.aOffsetXDp, offsetYDp = controlSettings.aOffsetYDp)
+                            }
                         }
                     }
                 }
-            }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().offset(
-                            x = controlSettings.gameScreenOffsetXDp.dp,
-                            y = controlSettings.gameScreenOffsetYDp.dp
-                        ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        GameFrame(frameError, frameReady, frameVersion, frameImage, videoAspectRatio, controlSettings.gameScreenScalePercent)
+            } else if (!bareControls) {
+                PhysicalConsole(controlSettings, videoAspectRatio, !isGbFamily, display = {
+                    GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio)
+                }) { key ->
+                    val opacity = controlSettings.opacityPercent / 100f
+                    when (key.cell) {
+                        0 -> GbaDPad(sizeDp = key.dp, opacity = opacity)
+                        5 -> if (key.name == "MENU") {
+                            NexoraTouchButton(5, 6, Modifier.fillMaxSize().alpha(opacity), onClick = { showFunctionsMenu = true })
+                        } else {
+                            NexoraTouchButton(5, 6, Modifier.fillMaxSize().alpha(opacity), keyMask = key.mask)
+                        }
+                        else -> NexoraTouchButton(key.cell, key.cell + 1, Modifier.fillMaxSize().alpha(opacity), keyMask = key.mask)
                     }
                 }
-                GbaPortraitControlDeck(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                    showShoulderButtons = !isGbFamily,
-                    settings = controlSettings,
-                    transparent = controlSettings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null),
-                    onMenu = { showFunctionsMenu = true }
-                )
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(10.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().padding(7.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio, controlSettings.gameScreenScalePercent, offsetXDp = controlSettings.gameScreenOffsetXDp, offsetYDp = controlSettings.gameScreenOffsetYDp)
+                        }
+                    }
+                    GbaPortraitControlDeck(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        showShoulderButtons = !isGbFamily,
+                        settings = controlSettings,
+                        transparent = controlSettings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null),
+                        onMenu = { showFunctionsMenu = true }
+                    )
+                }
             }
         }
 
@@ -1432,16 +1490,7 @@ private fun PlayerScreen(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        FunctionMenuAction(
-                            label = stringResource(R.string.exit_game),
-                            description = stringResource(R.string.exit_game_description),
-                            enabled = !functionsBusy,
-                            tint = NexoraPink
-                        ) {
-                            NativeBridge.nativeSetKeys(0)
-                            showFunctionsMenu = false
-                            onExit()
-                        }
+                        NexoraGradientAction("Continuar jogo", { showFunctionsMenu = false }, Modifier.fillMaxWidth(), enabled = !functionsBusy, play = true)
 
                         Text("Estados salvos", color = NexoraMuted, fontSize = 12.sp)
                         stateFiles.forEachIndexed { index, slotFile ->
@@ -1541,6 +1590,24 @@ private fun PlayerScreen(
                             )
                         }
 
+                        ControlSettingsGroup("Ajustes rápidos", "Exibição e transparência") {
+                            ControlSettingSlider("Tamanho da tela", controlSettings.gameScreenScalePercent.coerceIn(60,100), 60..100, "%") {
+                                onControlSettingsChange(controlSettings.copy(gameScreenScalePercent=it))
+                            }
+                            ControlSettingSlider("Opacidade dos controles", controlSettings.opacityPercent, 0..100, "%") {
+                                onControlSettingsChange(controlSettings.copy(opacityPercent=it))
+                            }
+                        }
+                        FunctionMenuAction(
+                            label = stringResource(R.string.exit_game),
+                            description = stringResource(R.string.exit_game_description),
+                            enabled = !functionsBusy,
+                            tint = NexoraPink
+                        ) {
+                            NativeBridge.nativeSetKeys(0)
+                            showFunctionsMenu = false
+                            onExit()
+                        }
                         if (isLinkConnected) {
                             Text(
                                 context.getString(R.string.save_states_disabled_link),
@@ -1607,8 +1674,11 @@ private fun GameFrame(
     frameReady: Boolean,
     frameVersion: Int,
     frameImage: androidx.compose.ui.graphics.ImageBitmap,
+    frameLock: Any,
     aspectRatio: Float,
     scalePercent: Int = 100,
+    offsetXDp: Int = 0,
+    offsetYDp: Int = 0,
     clipOverlayControls: Boolean = false,
     overlayControls: (@Composable BoxScope.() -> Unit)? = null
 ) {
@@ -1623,19 +1693,25 @@ private fun GameFrame(
             contentAlignment = Alignment.Center
         ) {
             // Preserve the active console's native aspect ratio (GBA 3:2, GB/GBC 10:9).
-            val scale = scalePercent.coerceIn(60, 120) / 100f
-            val fittedWidth = minOf(maxWidth, maxHeight * aspectRatio) * scale
+            val fitted = fitDisplay(maxWidth.value, maxHeight.value, aspectRatio, scalePercent)
+            val horizontalRoom = ((maxWidth.value - fitted.width) / 2f).coerceAtLeast(0f)
+            val verticalRoom = ((maxHeight.value - fitted.height) / 2f).coerceAtLeast(0f)
             Box(
-                modifier = Modifier.width(fittedWidth).aspectRatio(aspectRatio)
+                modifier = Modifier.offset(
+                    x = offsetXDp.toFloat().coerceIn(-horizontalRoom, horizontalRoom).dp,
+                    y = offsetYDp.toFloat().coerceIn(-verticalRoom, verticalRoom).dp
+                ).size(fitted.width.dp, fitted.height.dp)
                     .then(if (clipOverlayControls) Modifier.clipToBounds() else Modifier)
             ) {
                 Canvas(Modifier.fillMaxSize()) {
                     frameVersion.let { /* Snapshot read invalidates this draw scope. */ }
-                    drawImage(
-                        image = frameImage,
-                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                        filterQuality = FilterQuality.None
-                    )
+                    synchronized(frameLock) {
+                        drawImage(
+                            image = frameImage,
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                            filterQuality = FilterQuality.None
+                        )
+                    }
                 }
                 overlayControls?.invoke(this)
             }
@@ -1647,6 +1723,10 @@ private fun GameFrame(
 
 @Composable
 private fun NexoraAtlasSprite(cell: Int, modifier: Modifier = Modifier) {
+    if (LocalPhysicalKeys.current) {
+        PhysicalKey(cell, modifier)
+        return
+    }
     val context = LocalContext.current
     val resourceId = when (cell) {
         0 -> R.drawable.dpad_normal
@@ -1717,51 +1797,28 @@ private fun NexoraAtlasSprite(cell: Int, modifier: Modifier = Modifier) {
     }
 }
 
+private fun Modifier.retroHousing(radius: androidx.compose.ui.unit.Dp): Modifier {
+    val shape = RoundedCornerShape(radius)
+    return this.background(Brush.verticalGradient(listOf(Color(0xFF37333E),Color(0xFF24212C),Color(0xFF201A2A))),shape)
+        .border(1.dp,Color(0xFF65566F),shape)
+}
+
+private fun Modifier.retroBezel(): Modifier {
+    val shape = RoundedCornerShape(12.dp)
+    return this.background(Color(0xFF0C0B10),shape).border(1.dp,Color(0xFF554962),shape)
+}
+
 @Composable
 private fun NexoraControlShell(
     modifier: Modifier = Modifier,
     transparent: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
-    Box(
-        modifier = modifier
-            // In overlay mode controls must be able to extend beyond their side/deck
-            // containers and draw above the game frame. Keep the old clipped shell
-            // only for the normal, non-overlay layout.
-            .then(if (transparent) Modifier else Modifier.clip(RoundedCornerShape(22.dp)))
-            .then(if (transparent) Modifier else Modifier.background(Color(0xFF160D23)))
-            .then(if (transparent) Modifier else Modifier.border(1.dp, Color(0xFF51366F), RoundedCornerShape(22.dp)))
-            .zIndex(if (transparent) 2f else 0f)
-    ) {
-        if (!transparent) Canvas(Modifier.matchParentSize()) {
-            val points = listOf(
-                0.10f to 0.15f, 0.24f to 0.78f, 0.43f to 0.20f,
-                0.61f to 0.84f, 0.78f to 0.18f, 0.91f to 0.62f
-            )
-            points.forEachIndexed { index, point ->
-                val center = Offset(size.width * point.first, size.height * point.second)
-                val radius = if (index % 2 == 0) 2.2f else 1.4f
-                drawCircle(Color(0xFFB99AFF).copy(alpha = 0.72f), radius, center)
-                if (index % 2 == 0) {
-                    drawLine(
-                        Color(0xFFB99AFF).copy(alpha = 0.55f),
-                        Offset(center.x - 4f, center.y),
-                        Offset(center.x + 4f, center.y),
-                        strokeWidth = 1f
-                    )
-                    drawLine(
-                        Color(0xFFB99AFF).copy(alpha = 0.55f),
-                        Offset(center.x, center.y - 4f),
-                        Offset(center.x, center.y + 4f),
-                        strokeWidth = 1f
-                    )
-                }
-            }
-        }
+    Box(modifier = modifier.then(if (transparent) Modifier else Modifier.retroHousing(20.dp))
+        .zIndex(if (transparent) 2f else 0f)) {
         content()
     }
 }
-
 
 @Composable
 private fun NexoraTouchButton(
@@ -1936,16 +1993,21 @@ private fun GbaMenuControl(onClick: () -> Unit, sizeDp: Int = 48, opacity: Float
 @Composable
 private fun GbaPortraitControlDeck(
     modifier: Modifier = Modifier,
+    minHeight: Float = 0f,
     showShoulderButtons: Boolean = true,
     settings: TouchControlSettings = TouchControlSettings(),
     transparent: Boolean = false,
     onMenu: () -> Unit
 ) {
     NexoraControlShell(modifier, transparent) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val dpadLimit = (maxWidth.value * .48f).toInt().coerceAtLeast(48)
+        val actionLimit = (maxWidth.value * .20f).toInt().coerceAtLeast(24)
+        val shoulderLimit = ((maxWidth.value - 48f) / (2f * (198f / 76f))).toInt().coerceAtLeast(24)
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = minHeight.dp).padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = if (transparent) Arrangement.spacedBy(6.dp) else Arrangement.SpaceAround
         ) {
             if (showShoulderButtons) {
                 Row(
@@ -1953,8 +2015,8 @@ private fun GbaPortraitControlDeck(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    GbaControl("L", 1 shl 9, shoulderSize = settings.lSizeDp, systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.lOffsetXDp, offsetYDp = settings.lOffsetYDp)
-                    GbaControl("R", 1 shl 8, shoulderSize = settings.rSizeDp, systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.rOffsetXDp, offsetYDp = settings.rOffsetYDp)
+                    GbaControl("L", 1 shl 9, shoulderSize = settings.lSizeDp.coerceAtMost(shoulderLimit), systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.lOffsetXDp, offsetYDp = settings.lOffsetYDp)
+                    GbaControl("R", 1 shl 8, shoulderSize = settings.rSizeDp.coerceAtMost(shoulderLimit), systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.rOffsetXDp, offsetYDp = settings.rOffsetYDp)
                 }
             }
 
@@ -1963,10 +2025,10 @@ private fun GbaPortraitControlDeck(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GbaDPad(sizeDp = settings.dpadSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.dpadOffsetXDp, offsetYDp = settings.dpadOffsetYDp)
+                GbaDPad(sizeDp = settings.dpadSizeDp.coerceAtMost(dpadLimit), opacity = settings.opacityPercent / 100f, offsetXDp = settings.dpadOffsetXDp, offsetYDp = settings.dpadOffsetYDp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GbaControl("B", 1 shl 1, controlSize = settings.bSizeDp, systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.bOffsetXDp, offsetYDp = settings.bOffsetYDp)
-                    GbaControl("A", 1 shl 0, controlSize = settings.aSizeDp, systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.aOffsetXDp, offsetYDp = settings.aOffsetYDp)
+                    GbaControl("B", 1 shl 1, modifier = Modifier.offset(y = if (transparent) 0.dp else (10).dp), controlSize = settings.bSizeDp.coerceAtMost(actionLimit), systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.bOffsetXDp, offsetYDp = settings.bOffsetYDp)
+                    GbaControl("A", 1 shl 0, modifier = Modifier.offset(y = if (transparent) 0.dp else (-10).dp), controlSize = settings.aSizeDp.coerceAtMost(actionLimit), systemButtonSize = settings.systemButtonSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.aOffsetXDp, offsetYDp = settings.aOffsetYDp)
                 }
             }
 
@@ -1979,6 +2041,7 @@ private fun GbaPortraitControlDeck(
                 GbaControl("SELECT", 1 shl 2, systemButtonSize = settings.selectSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.selectOffsetXDp, offsetYDp = settings.selectOffsetYDp)
                 GbaControl("START", 1 shl 3, systemButtonSize = settings.startSizeDp, opacity = settings.opacityPercent / 100f, offsetXDp = settings.startOffsetXDp, offsetYDp = settings.startOffsetYDp)
             }
+        }
         }
     }
 }
@@ -2085,6 +2148,7 @@ private fun LibraryScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedFolderId by remember { mutableStateOf<String?>(null) }
     var selectedConsoleFilter by remember { mutableStateOf("ALL") }
+    var favoritesOnly by remember { mutableStateOf(false) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedGameUris by remember { mutableStateOf(setOf<String>()) }
     var showCreateFolder by remember { mutableStateOf(false) }
@@ -2093,7 +2157,6 @@ private fun LibraryScreen(
     var showRemoveSelectedDialog by remember { mutableStateOf(false) }
     var folderPendingDelete by remember { mutableStateOf<GameFolder?>(null) }
 
-    val configuration = LocalConfiguration.current
     val sortedFolders = folders.sortedByDescending { it.isPinned }
     val visibleGames = games
         .filter { game ->
@@ -2109,7 +2172,7 @@ private fun LibraryScreen(
                 "GBC" -> extension == "gbc"
                 else -> true
             }
-            matchesFolder && matchesConsole &&
+            matchesFolder && matchesConsole && (!favoritesOnly || game.isFavorite) &&
                 game.name.contains(searchQuery.trim(), ignoreCase = true)
         }
         .sortedWith(
@@ -2119,23 +2182,24 @@ private fun LibraryScreen(
         )
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = NexoraPagePadding, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.library_label), color = NexoraText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.library_game_count, games.size), color = NexoraMuted, fontSize = 12.sp)
+        NexoraScreenHeading(
+            title = stringResource(R.string.library_label),
+            subtitle = stringResource(R.string.library_game_count, games.size)
+        )
+        Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+            NexoraGradientAction(stringResource(R.string.add_games), onImportGame, Modifier.weight(1f))
+            TextButton(onClick = { showCreateFolder = true },modifier=Modifier.weight(1f)) {
+                Text(stringResource(R.string.create_folder), color = NexoraPink)
             }
-            TextButton(onClick = { showCreateFolder = true }) {
-                Text(stringResource(R.string.create_folder), color = NexoraPurple)
-            }
-            Button(onClick = onImportGame) {
-                Text(stringResource(R.string.add_games))
-            }
+        }
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            Checkbox(checked=favoritesOnly,onCheckedChange={favoritesOnly=it})
+            Text("Somente favoritos",color=NexoraText,fontSize=13.sp)
+            Spacer(Modifier.weight(1f))
+            Text("${visibleGames.size} de ${games.size}",color=NexoraMuted,fontSize=12.sp)
         }
 
         OutlinedTextField(
@@ -2335,9 +2399,8 @@ private fun LibraryScreen(
             }
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 460.dp)) {
-                val columns = if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 5 else 3
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(columns),
+                    columns = GridCells.Adaptive(minSize = 132.dp),
                     modifier = Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -2512,7 +2575,7 @@ private fun GameLibraryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(NexoraPanel, RoundedCornerShape(14.dp))
+            .nexoraCard(14.dp)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -2539,10 +2602,7 @@ private fun GameLibraryCard(
                 .clip(RoundedCornerShape(10.dp))
                 .clickable(enabled = !selectionMode && !isLoading && !isMissing, onClick = onPlay)
         ) {
-            GameCoverArtwork(
-                gameName = game.name,
-                modifier = Modifier.fillMaxSize()
-            )
+            NexoraCover(game, Modifier.fillMaxSize())
             if (isMissing) {
                 Box(
                     modifier = Modifier.fillMaxSize().background(Color(0xB5100B18)),
@@ -2552,26 +2612,16 @@ private fun GameLibraryCard(
                 }
             }
         }
-        val consoleLabel = when (game.name.substringAfterLast('.', "").lowercase(Locale.ROOT)) {
-            "gb" -> "GB"
-            "gbc" -> "GBC"
-            else -> "GBA"
-        }
-        Text(
-            consoleLabel,
-            color = NexoraPink,
-            fontSize = 8.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.7.sp
-        )
+        NexoraPlatform(consoleLabel(game.name))
         Text(
             game.name.substringBeforeLast('.'),
             color = NexoraText,
-            fontSize = 11.sp,
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2
         )
-        Text(formatFileSize(game.sizeBytes), color = NexoraMuted, fontSize = 9.sp, maxLines = 1)
+        Text(formatFileSize(game.sizeBytes), color = NexoraMuted, fontSize = 11.sp, maxLines = 1)
         if (selectionMode) {
             TextButton(onClick = onToggleSelect, modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -2581,9 +2631,10 @@ private fun GameLibraryCard(
                 )
             }
         } else {
-            TextButton(onClick = onPlay, enabled = !isLoading && !isMissing, modifier = Modifier.fillMaxWidth()) {
-                Text(if (isMissing) "Arquivo ausente" else stringResource(R.string.load_game), color = if (isMissing) NexoraPink else NexoraPurple, fontSize = 10.sp)
-            }
+            NexoraGradientAction(
+                if (isMissing) "Arquivo ausente" else stringResource(R.string.home_play),
+                onPlay, Modifier.fillMaxWidth(), enabled = !isLoading && !isMissing
+            )
             TextButton(onClick = onRemove, enabled = !isLoading, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.remove), color = NexoraPink, fontSize = 10.sp)
             }
@@ -2640,7 +2691,7 @@ private fun TouchLayoutEditorScreen(
         }
         onSettingsChange(next)
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF160D23))) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (backgroundSettings.mode != 0 && backgroundBitmap != null) {
             Image(
                 bitmap = backgroundBitmap,
@@ -2650,141 +2701,177 @@ private fun TouchLayoutEditorScreen(
                     .pointerInput(isLandscape, activeBackgroundPath) {
                         detectTransformGestures { _, pan, zoom, _ ->
                             val current = latestBackground
+                            val zoomed = (current.cropScale * zoom).coerceIn(1f, 3f)
                             latestBackgroundChange(current.copy(
-                                cropScale = (current.cropScale * zoom).coerceIn(1f, 3f),
-                                cropOffsetX = (current.cropOffsetX + pan.x / size.width).coerceIn(-1f, 1f),
-                                cropOffsetY = (current.cropOffsetY + pan.y / size.height).coerceIn(-1f, 1f)
+                                cropScale = zoomed,
+                                cropOffsetX = wallpaperOffset(wallpaperOffset(current.cropOffsetX, current.cropScale) + pan.x / size.width, zoomed),
+                                cropOffsetY = wallpaperOffset(wallpaperOffset(current.cropOffsetY, current.cropScale) + pan.y / size.height, zoomed)
                             ))
                         }
                     }
                     .graphicsLayer {
                         scaleX = backgroundSettings.cropScale
                         scaleY = backgroundSettings.cropScale
-                        translationX = size.width * backgroundSettings.cropOffsetX
-                        translationY = size.height * backgroundSettings.cropOffsetY
+                        translationX = size.width * wallpaperOffset(backgroundSettings.cropOffsetX, backgroundSettings.cropScale)
+                        translationY = size.height * wallpaperOffset(backgroundSettings.cropOffsetY, backgroundSettings.cropScale)
                     }
             )
         }
 
-        // The playfield uses the same side-shell widths, padding, aspect ratio and
-        // scale calculation as PlayerScreen/GameFrame. Only the live frame pixels
-        // are replaced by a neutral preview while editing outside a running game.
-        if (maxWidth > maxHeight) {
-            Row(
-                Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                NexoraControlShell(Modifier.width(224.dp).fillMaxHeight(), transparent = settings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)) {
-                    Box(Modifier.fillMaxSize().padding(8.dp)) {
-                        EditorControl("L",11,settings.lSizeDp,settings.lOffsetXDp,settings.lOffsetYDp,Modifier.align(Alignment.TopStart),selected=="L",density,settings.opacityPercent/100f,{selected="L"},{showOpacityDialog=true}) {dx,dy,z->transform("L",dx,dy,z)}
-                        EditorControl("D-pad",0,settings.dpadSizeDp,settings.dpadOffsetXDp,settings.dpadOffsetYDp,Modifier.align(Alignment.CenterStart),selected=="D-pad",density,settings.opacityPercent/100f,{selected="D-pad"},{showOpacityDialog=true}) {dx,dy,z->transform("D-pad",dx,dy,z)}
-                    }
-                }
-                Column(Modifier.weight(1f).fillMaxHeight(),horizontalAlignment=Alignment.CenterHorizontally) {
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
-                        val fittedWidth = minOf(maxWidth, maxHeight * previewAspectRatio) * (settings.gameScreenScalePercent.coerceIn(60,120)/100f)
-                        Box(Modifier.width(fittedWidth).aspectRatio(previewAspectRatio).background(Color.Black))
-                    }
-                    Row(Modifier.fillMaxWidth().padding(bottom=2.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
-                        EditorControl("MENU",5,settings.menuSizeDp,settings.menuOffsetXDp,settings.menuOffsetYDp,Modifier,selected=="MENU",density,settings.opacityPercent/100f,{selected="MENU"},{showOpacityDialog=true}) {dx,dy,z->transform("MENU",dx,dy,z)}
-                        Spacer(Modifier.width(8.dp))
-                        EditorControl("SELECT",5,settings.selectSizeDp,settings.selectOffsetXDp,settings.selectOffsetYDp,Modifier,selected=="SELECT",density,settings.opacityPercent/100f,{selected="SELECT"},{showOpacityDialog=true}) {dx,dy,z->transform("SELECT",dx,dy,z)}
-                        Spacer(Modifier.width(8.dp))
-                        EditorControl("START",5,settings.startSizeDp,settings.startOffsetXDp,settings.startOffsetYDp,Modifier,selected=="START",density,settings.opacityPercent/100f,{selected="START"},{showOpacityDialog=true}) {dx,dy,z->transform("START",dx,dy,z)}
-                    }
-                }
-                NexoraControlShell(Modifier.width(224.dp).fillMaxHeight(), transparent = settings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)) {
-                    Box(Modifier.fillMaxSize().padding(8.dp)) {
-                        EditorControl("R",13,settings.rSizeDp,settings.rOffsetXDp,settings.rOffsetYDp,Modifier.align(Alignment.TopEnd),selected=="R",density,settings.opacityPercent/100f,{selected="R"},{showOpacityDialog=true}) {dx,dy,z->transform("R",dx,dy,z)}
-                        Row(Modifier.align(Alignment.CenterEnd),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
-                            EditorControl("B",9,settings.bSizeDp,settings.bOffsetXDp,settings.bOffsetYDp,Modifier,selected=="B",density,settings.opacityPercent/100f,{selected="B"},{showOpacityDialog=true}) {dx,dy,z->transform("B",dx,dy,z)}
-                            EditorControl("A",7,settings.aSizeDp,settings.aOffsetXDp,settings.aOffsetYDp,Modifier,selected=="A",density,settings.opacityPercent/100f,{selected="A"},{showOpacityDialog=true}) {dx,dy,z->transform("A",dx,dy,z)}
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+            val bareControls = settings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)
+            val sideWidth = (maxWidth * .23f).coerceAtMost(184.dp)
+            val landscape = maxWidth > maxHeight
+            val deckWidth = maxWidth.value - 16f
+            val dpadLimit = if (landscape) (sideWidth.value - 16f).toInt().coerceAtLeast(40) else (deckWidth * .48f).toInt().coerceAtLeast(48)
+            val actionLimit = if (landscape) ((sideWidth.value - 20f) / 2f).toInt().coerceAtLeast(24) else (deckWidth * .20f).toInt().coerceAtLeast(24)
+            val shoulderLimit = if (landscape) ((sideWidth.value - 16f) / (198f/76f)).toInt().coerceAtLeast(24) else ((deckWidth - 48f) / (2f*(198f/76f))).toInt().coerceAtLeast(24)
+            if (landscape && bareControls) {
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp).then(if (bareControls) Modifier else Modifier.retroHousing(18.dp)).padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    NexoraControlShell(Modifier.width(sideWidth).fillMaxHeight(), transparent = true) {
+                        Box(Modifier.fillMaxSize().padding(8.dp)) {
+                            EditorControl("L",11,settings.lSizeDp.coerceAtMost(shoulderLimit),settings.lOffsetXDp,settings.lOffsetYDp,Modifier.align(Alignment.TopStart),selected=="L",density,settings.opacityPercent/100f,{selected="L"},{showOpacityDialog=true}) {dx,dy,z->transform("L",dx,dy,z)}
+                            EditorControl("D-pad",0,settings.dpadSizeDp.coerceAtMost(dpadLimit),settings.dpadOffsetXDp,settings.dpadOffsetYDp,Modifier.align(Alignment.CenterStart),selected=="D-pad",density,settings.opacityPercent/100f,{selected="D-pad"},{showOpacityDialog=true}) {dx,dy,z->transform("D-pad",dx,dy,z)}
                         }
                     }
-                }
-            }
-        } else {
-            Column(Modifier.fillMaxSize().padding(horizontal=10.dp, vertical=8.dp),verticalArrangement=Arrangement.SpaceBetween,horizontalAlignment=Alignment.CenterHorizontally) {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
-                    val fittedWidth = minOf(maxWidth, maxHeight * 1.5f) * (settings.gameScreenScalePercent.coerceIn(60,120)/100f)
-                    Box(
-                        Modifier.width(fittedWidth).aspectRatio(1.5f)
-                            .offset(x = settings.gameScreenOffsetXDp.dp, y = settings.gameScreenOffsetYDp.dp)
-                            .background(Color.Black)
-                            .pointerInput(isLandscape) {
-                                detectTapGestures(onTap = { selected = "Tela" })
-                            }
-                            .pointerInput(isLandscape) {
-                                detectTransformGestures { _, pan, zoom, _ ->
-                                    val current = latestTouchSettings
-                                    latestTouchSettingsChange(current.copy(
-                                        gameScreenScalePercent = (current.gameScreenScalePercent * zoom).roundToInt().coerceIn(60, 120),
-                                        gameScreenOffsetXDp = (current.gameScreenOffsetXDp + pan.x / density).roundToInt().coerceIn(-180, 180),
-                                        gameScreenOffsetYDp = (current.gameScreenOffsetYDp + pan.y / density).roundToInt().coerceIn(-180, 180)
-                                    ))
-                                    selected = "Tela"
-                                }
-                            }
-                            .then(if (selected == "Tela") Modifier.border(1.dp, NexoraPink, RoundedCornerShape(4.dp)) else Modifier)
-                    )
-                }
-                NexoraControlShell(Modifier.fillMaxWidth(), transparent = settings.controlsOnGameScreen || (backgroundSettings.mode != 0 && backgroundBitmap != null)) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                            EditorControl("L",11,settings.lSizeDp,settings.lOffsetXDp,settings.lOffsetYDp,Modifier,selected=="L",density,settings.opacityPercent/100f,{selected="L"},{showOpacityDialog=true}) {dx,dy,z->transform("L",dx,dy,z)}
-                            EditorControl("R",13,settings.rSizeDp,settings.rOffsetXDp,settings.rOffsetYDp,Modifier,selected=="R",density,settings.opacityPercent/100f,{selected="R"},{showOpacityDialog=true}) {dx,dy,z->transform("R",dx,dy,z)}
+                    Column(Modifier.weight(1f).fillMaxHeight(),horizontalAlignment=Alignment.CenterHorizontally) {
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().then(if (bareControls) Modifier else Modifier.retroBezel()).padding(6.dp),contentAlignment=Alignment.Center) {
+                            val fittedWidth = minOf(maxWidth, maxHeight * previewAspectRatio) * (settings.gameScreenScalePercent.coerceIn(60,100)/100f)
+                            Box(Modifier.width(fittedWidth).aspectRatio(previewAspectRatio).background(Color.Black))
                         }
-                        Row(Modifier.fillMaxWidth().padding(horizontal=4.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                            EditorControl("D-pad",0,settings.dpadSizeDp,settings.dpadOffsetXDp,settings.dpadOffsetYDp,Modifier,selected=="D-pad",density,settings.opacityPercent/100f,{selected="D-pad"},{showOpacityDialog=true}) {dx,dy,z->transform("D-pad",dx,dy,z)}
-                            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                EditorControl("B",9,settings.bSizeDp,settings.bOffsetXDp,settings.bOffsetYDp,Modifier,selected=="B",density,settings.opacityPercent/100f,{selected="B"},{showOpacityDialog=true}) {dx,dy,z->transform("B",dx,dy,z)}
-                                EditorControl("A",7,settings.aSizeDp,settings.aOffsetXDp,settings.aOffsetYDp,Modifier,selected=="A",density,settings.opacityPercent/100f,{selected="A"},{showOpacityDialog=true}) {dx,dy,z->transform("A",dx,dy,z)}
-                            }
-                        }
-                        Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(bottom=2.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
                             EditorControl("MENU",5,settings.menuSizeDp,settings.menuOffsetXDp,settings.menuOffsetYDp,Modifier,selected=="MENU",density,settings.opacityPercent/100f,{selected="MENU"},{showOpacityDialog=true}) {dx,dy,z->transform("MENU",dx,dy,z)}
+                            Spacer(Modifier.width(8.dp))
                             EditorControl("SELECT",5,settings.selectSizeDp,settings.selectOffsetXDp,settings.selectOffsetYDp,Modifier,selected=="SELECT",density,settings.opacityPercent/100f,{selected="SELECT"},{showOpacityDialog=true}) {dx,dy,z->transform("SELECT",dx,dy,z)}
+                            Spacer(Modifier.width(8.dp))
                             EditorControl("START",5,settings.startSizeDp,settings.startOffsetXDp,settings.startOffsetYDp,Modifier,selected=="START",density,settings.opacityPercent/100f,{selected="START"},{showOpacityDialog=true}) {dx,dy,z->transform("START",dx,dy,z)}
                         }
                     }
+                    NexoraControlShell(Modifier.width(sideWidth).fillMaxHeight(), transparent = true) {
+                        Box(Modifier.fillMaxSize().padding(8.dp)) {
+                            EditorControl("R",13,settings.rSizeDp.coerceAtMost(shoulderLimit),settings.rOffsetXDp,settings.rOffsetYDp,Modifier.align(Alignment.TopEnd),selected=="R",density,settings.opacityPercent/100f,{selected="R"},{showOpacityDialog=true}) {dx,dy,z->transform("R",dx,dy,z)}
+                            Row(Modifier.align(Alignment.CenterEnd),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
+                                EditorControl("B",9,settings.bSizeDp.coerceAtMost(actionLimit),settings.bOffsetXDp,settings.bOffsetYDp,Modifier,selected=="B",density,settings.opacityPercent/100f,{selected="B"},{showOpacityDialog=true}) {dx,dy,z->transform("B",dx,dy,z)}
+                                EditorControl("A",7,settings.aSizeDp.coerceAtMost(actionLimit),settings.aOffsetXDp,settings.aOffsetYDp,Modifier,selected=="A",density,settings.opacityPercent/100f,{selected="A"},{showOpacityDialog=true}) {dx,dy,z->transform("A",dx,dy,z)}
+                            }
+                        }
+                    }
+                }
+            } else if (!bareControls) {
+                PhysicalConsole(settings, previewAspectRatio, previewAspectRatio > 1.3f, display = {
+                    Box(Modifier.fillMaxSize()
+                                .pointerInput(isLandscape) {
+                                    detectTapGestures(onTap = { selected = "Tela" })
+                                }
+                                .pointerInput(isLandscape) {
+                                    detectTransformGestures { _, pan, zoom, _ ->
+                                        val current = latestTouchSettings
+                                        latestTouchSettingsChange(current.copy(
+                                            gameScreenScalePercent = (current.gameScreenScalePercent * zoom).roundToInt().coerceIn(60, 100),
+                                            gameScreenOffsetXDp = (current.gameScreenOffsetXDp + pan.x / density).roundToInt().coerceIn(-180, 180),
+                                            gameScreenOffsetYDp = (current.gameScreenOffsetYDp + pan.y / density).roundToInt().coerceIn(-180, 180)
+                                        ))
+                                        selected = "Tela"
+                                    }
+                                }
+                                .then(if (selected == "Tela") Modifier.border(1.dp, NexoraPink, RoundedCornerShape(4.dp)) else Modifier)
+                    )
+                }) { key ->
+                    EditorControl(key.name, key.cell, key.dp, 0, 0, Modifier, selected == key.name, density,
+                        settings.opacityPercent / 100f, { selected = key.name }, { showOpacityDialog = true }
+                    ) { dx, dy, zoom -> transform(key.name, dx, dy, zoom) }
+                }
+            } else {
+                Column(Modifier.fillMaxSize().padding(horizontal=8.dp, vertical=8.dp),verticalArrangement=Arrangement.SpaceBetween,horizontalAlignment=Alignment.CenterHorizontally) {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(10.dp).padding(7.dp),contentAlignment=Alignment.Center) {
+                        val fittedWidth = minOf(maxWidth, maxHeight * previewAspectRatio) * (settings.gameScreenScalePercent.coerceIn(60,100)/100f)
+                        val verticalRoom = ((maxHeight - fittedWidth / previewAspectRatio) / 2f).coerceAtLeast(0.dp)
+                        val horizontalRoom = ((maxWidth - fittedWidth) / 2f).coerceAtLeast(0.dp)
+                        Box(
+                            Modifier.width(fittedWidth).aspectRatio(previewAspectRatio)
+                                .offset(
+                                    x = settings.gameScreenOffsetXDp.dp.coerceIn(-horizontalRoom, horizontalRoom),
+                                    y = settings.gameScreenOffsetYDp.dp.coerceIn(-verticalRoom, verticalRoom)
+                                )
+                                .background(Color.Black)
+                                .pointerInput(isLandscape) {
+                                    detectTapGestures(onTap = { selected = "Tela" })
+                                }
+                                .pointerInput(isLandscape) {
+                                    detectTransformGestures { _, pan, zoom, _ ->
+                                        val current = latestTouchSettings
+                                        latestTouchSettingsChange(current.copy(
+                                            gameScreenScalePercent = (current.gameScreenScalePercent * zoom).roundToInt().coerceIn(60, 100),
+                                            gameScreenOffsetXDp = (current.gameScreenOffsetXDp + pan.x / density).roundToInt().coerceIn(-180, 180),
+                                            gameScreenOffsetYDp = (current.gameScreenOffsetYDp + pan.y / density).roundToInt().coerceIn(-180, 180)
+                                        ))
+                                        selected = "Tela"
+                                    }
+                                }
+                                .then(if (selected == "Tela") Modifier.border(1.dp, NexoraPink, RoundedCornerShape(4.dp)) else Modifier)
+                        )
+                    }
+                    NexoraControlShell(Modifier.fillMaxWidth().padding(bottom=4.dp), transparent = bareControls) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=if (bareControls) Arrangement.spacedBy(6.dp) else Arrangement.SpaceAround) {
+                            if (bareControls || previewAspectRatio > 1.3f) Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                EditorControl("L",11,settings.lSizeDp.coerceAtMost(shoulderLimit),settings.lOffsetXDp,settings.lOffsetYDp,Modifier,selected=="L",density,settings.opacityPercent/100f,{selected="L"},{showOpacityDialog=true}) {dx,dy,z->transform("L",dx,dy,z)}
+                                EditorControl("R",13,settings.rSizeDp.coerceAtMost(shoulderLimit),settings.rOffsetXDp,settings.rOffsetYDp,Modifier,selected=="R",density,settings.opacityPercent/100f,{selected="R"},{showOpacityDialog=true}) {dx,dy,z->transform("R",dx,dy,z)}
+                            }
+                            Row(Modifier.fillMaxWidth().padding(horizontal=4.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                EditorControl("D-pad",0,settings.dpadSizeDp.coerceAtMost(dpadLimit),settings.dpadOffsetXDp,settings.dpadOffsetYDp,Modifier,selected=="D-pad",density,settings.opacityPercent/100f,{selected="D-pad"},{showOpacityDialog=true}) {dx,dy,z->transform("D-pad",dx,dy,z)}
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    EditorControl("B",9,settings.bSizeDp.coerceAtMost(actionLimit),settings.bOffsetXDp,settings.bOffsetYDp,Modifier.offset(y = if (bareControls) 0.dp else (10).dp),selected=="B",density,settings.opacityPercent/100f,{selected="B"},{showOpacityDialog=true}) {dx,dy,z->transform("B",dx,dy,z)}
+                                    EditorControl("A",7,settings.aSizeDp.coerceAtMost(actionLimit),settings.aOffsetXDp,settings.aOffsetYDp,Modifier.offset(y = if (bareControls) 0.dp else (-10).dp),selected=="A",density,settings.opacityPercent/100f,{selected="A"},{showOpacityDialog=true}) {dx,dy,z->transform("A",dx,dy,z)}
+                                }
+                            }
+                            Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                                EditorControl("MENU",5,settings.menuSizeDp,settings.menuOffsetXDp,settings.menuOffsetYDp,Modifier,selected=="MENU",density,settings.opacityPercent/100f,{selected="MENU"},{showOpacityDialog=true}) {dx,dy,z->transform("MENU",dx,dy,z)}
+                                EditorControl("SELECT",5,settings.selectSizeDp,settings.selectOffsetXDp,settings.selectOffsetYDp,Modifier,selected=="SELECT",density,settings.opacityPercent/100f,{selected="SELECT"},{showOpacityDialog=true}) {dx,dy,z->transform("SELECT",dx,dy,z)}
+                                EditorControl("START",5,settings.startSizeDp,settings.startOffsetXDp,settings.startOffsetYDp,Modifier,selected=="START",density,settings.opacityPercent/100f,{selected="START"},{showOpacityDialog=true}) {dx,dy,z->transform("START",dx,dy,z)}
+                            }
+                        }
+                    }
                 }
             }
-        }
 
-        Column(
-            Modifier.align(Alignment.TopEnd).padding(8.dp)
-                .background(Color(0xDD160D23), RoundedCornerShape(12.dp)).padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onBack) { Text("Concluir", color = NexoraPink, fontSize = 11.sp) }
-                TextButton(onClick = onPickBackground) { Text("Trocar foto", color = NexoraText, fontSize = 11.sp) }
+            Column(
+                Modifier.align(Alignment.TopEnd).padding(8.dp)
+                    .background(Color(0xDD160D23), RoundedCornerShape(12.dp)).padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = onBack) { Text("Concluir", color = NexoraPink, fontSize = 11.sp) }
+                    TextButton(onClick = onPickBackground) { Text("Trocar foto", color = NexoraText, fontSize = 11.sp) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Tela", color = NexoraText, fontSize = 10.sp)
+                    Slider(
+                        modifier = Modifier.width(104.dp),
+                        value = settings.gameScreenScalePercent.coerceIn(60,100).toFloat(),
+                        onValueChange = { onSettingsChange(settings.copy(gameScreenScalePercent=it.roundToInt().coerceIn(60,100))) },
+                        valueRange = 60f..100f
+                    )
+                    Text("${settings.gameScreenScalePercent.coerceIn(60,100)}%", color = NexoraMuted, fontSize = 9.sp)
+                }
+                TextButton(onClick = { onSettingsChange(settings.copy(gameScreenScalePercent=100, gameScreenOffsetXDp=0, gameScreenOffsetYDp=0)) }) {
+                    Text("Centralizar tela", color = NexoraMuted, fontSize = 9.sp)
+                }
+                Text("Arraste a tela para mover; use dois dedos para redimensionar", color = NexoraMuted, fontSize = 9.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    TextButton(onClick = { onBackgroundSettingsChange(backgroundSettings.copy(mode=0)) }) { Text("Sem foto", color = if(backgroundSettings.mode==0) NexoraPink else NexoraMuted, fontSize = 9.sp) }
+                    TextButton(onClick = { onBackgroundSettingsChange(backgroundSettings.copy(mode=1)) }) { Text("Fundo", color = if(backgroundSettings.mode==1) NexoraPink else NexoraMuted, fontSize = 9.sp) }
+                    TextButton(onClick = { onBackgroundSettingsChange(backgroundSettings.copy(mode=2)) }) { Text("Laterais", color = if(backgroundSettings.mode==2) NexoraPink else NexoraMuted, fontSize = 9.sp) }
+                }
+                TextButton(onClick = { onBackgroundSettingsChange(backgroundSettings.copy(cropScale=1f,cropOffsetX=0f,cropOffsetY=0f)) }) {
+                    Text("Redefinir recorte", color = NexoraMuted, fontSize = 9.sp)
+                }
+                Text("Pinça para ampliar e arraste para recortar", color = NexoraMuted, fontSize = 9.sp)
+                Text("Toque duplo em um botão: transparência", color = NexoraMuted, fontSize = 9.sp)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tela", color = NexoraText, fontSize = 10.sp)
-                Slider(
-                    modifier = Modifier.width(104.dp),
-                    value = settings.gameScreenScalePercent.toFloat(),
-                    onValueChange = { onSettingsChange(settings.copy(gameScreenScalePercent=it.roundToInt().coerceIn(60,120))) },
-                    valueRange = 60f..120f
-                )
-                Text("${settings.gameScreenScalePercent}%", color = NexoraMuted, fontSize = 9.sp)
-            }
-            TextButton(onClick = { onSettingsChange(settings.copy(gameScreenScalePercent=100, gameScreenOffsetXDp=0, gameScreenOffsetYDp=0)) }) {
-                Text("Centralizar tela", color = NexoraMuted, fontSize = 9.sp)
-            }
-            Text("Arraste a tela para mover; use dois dedos para redimensionar", color = NexoraMuted, fontSize = 9.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                TextButton(onClick = { onBackgroundSettingsChange(backgroundSettings.copy(mode=0)) }) { Text("Sem foto", color = if(backgroundSettings.mode==0) NexoraPink else NexoraMuted, fontSize = 9.sp) }
-                TextButton(onClick = { onBackgroundSettingsChange(backgroundSettings.copy(mode=1)) }) { Text("Fundo", color = if(backgroundSettings.mode==1) NexoraPink else NexoraMuted, fontSize = 9.sp) }
-                TextButton(onClick = { onBackgroundSettingsChange(backgroundSettings.copy(mode=2)) }) { Text("Laterais", color = if(backgroundSettings.mode==2) NexoraPink else NexoraMuted, fontSize = 9.sp) }
-            }
-            TextButton(onClick = { onBackgroundSettingsChange(backgroundSettings.copy(cropScale=1f,cropOffsetX=0f,cropOffsetY=0f)) }) {
-                Text("Redefinir recorte", color = NexoraMuted, fontSize = 9.sp)
-            }
-            Text("Pinça para ampliar e arraste para recortar", color = NexoraMuted, fontSize = 9.sp)
-            Text("Toque duplo em um botão: transparência", color = NexoraMuted, fontSize = 9.sp)
         }
     }
 
@@ -2818,7 +2905,7 @@ private fun EditorControl(label:String,cell:Int,sizeDp:Int,offsetXDp:Int,offsetY
         .pointerInput(label) { detectTapGestures(onTap = { latestSelect() }, onDoubleTap = { latestDoubleTap() }) }
         .background(if(selected) NexoraPurple.copy(alpha=.20f) else Color.Transparent,RoundedCornerShape(12.dp))
         .border(if(selected) 1.dp else 0.dp,if(selected) NexoraPink else Color.Transparent,RoundedCornerShape(12.dp))
-    if(label=="MENU"||label=="SELECT"||label=="START") {
+    if(!LocalPhysicalKeys.current && (label=="MENU"||label=="SELECT"||label=="START")) {
         Column(modifier.then(gesture),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(0.dp)) {
             NexoraAtlasSprite(cell=cell,modifier=Modifier.size(sizeDp.dp).alpha(opacity.coerceIn(0f,1f)))
             Text(label,color=if(selected) NexoraPink else NexoraMuted,fontSize=8.sp,fontWeight=FontWeight.Bold)
@@ -2832,24 +2919,6 @@ private fun EditorControl(label:String,cell:Int,sizeDp:Int,offsetXDp:Int,offsetY
         ) {
             NexoraAtlasSprite(cell=cell,modifier=Modifier.fillMaxSize().alpha(opacity.coerceIn(0f,1f)))
         }
-    }
-}
-
-@Composable
-private fun HistoryScreen() {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().heightIn(min = 360.dp), contentAlignment = Alignment.Center) {
-            EmptyScreen(
-                eyebrow = stringResource(R.string.history_label),
-                title = stringResource(R.string.no_history_yet),
-                description = stringResource(R.string.history_empty_description),
-                symbol = "◷"
-            )
-        }
-        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -2875,23 +2944,23 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
     var selectedCategory by remember { mutableStateOf("main") }
     var showResetControlsConfirmation by remember { mutableStateOf(false) }
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = NexoraPagePadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (selectedCategory != "main") TextButton(onClick = { selectedCategory = "main" }) { Text("‹", color = NexoraPurple, fontSize = 22.sp) }
-            Column {
-                Text(stringResource(R.string.settings_label), color = NexoraText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text(if (selectedCategory == "main") stringResource(R.string.settings_intro) else "Configurações organizadas por categoria", color = NexoraMuted, fontSize = 12.sp)
-            }
+            NexoraScreenHeading(
+                title = stringResource(R.string.settings_label),
+                subtitle = if (selectedCategory == "main") stringResource(R.string.settings_intro) else "Configurações organizadas por categoria"
+            )
         }
         when (selectedCategory) {
             "main" -> {
-                SettingsCategoryCard("🎮", "Controles", "Editor visual, posição e tamanho", NexoraPurple) { selectedCategory = "controls" }
-                SettingsCategoryCard("✦", "Aparência", "Temas e elementos visuais", NexoraPink) { selectedCategory = "appearance" }
-                SettingsCategoryCard("⚡", "Emulação", "Velocidade e desempenho", NexoraPurple) { selectedCategory = "emulation" }
-                SettingsCategoryCard("♫", "Áudio", "Volume e configurações sonoras", NexoraPink) { selectedCategory = "audio" }
-                SettingsCategoryCard("⚙", "Sistema", "Idioma, armazenamento e informações", NexoraPurple) { selectedCategory = "system" }
+                SettingsCategoryCard(NexoraGlyph.GAME, "Controles", "Editor visual, posição e tamanho", NexoraPurple) { selectedCategory = "controls" }
+                SettingsCategoryCard(NexoraGlyph.SPARK, "Aparência", "Temas e elementos visuais", NexoraPink) { selectedCategory = "appearance" }
+                SettingsCategoryCard(NexoraGlyph.SPEED, "Emulação", "Velocidade e desempenho", NexoraPurple) { selectedCategory = "emulation" }
+                SettingsCategoryCard(NexoraGlyph.AUDIO, "Áudio", "Volume e configurações sonoras", NexoraPink) { selectedCategory = "audio" }
+                SettingsCategoryCard(NexoraGlyph.SETTINGS, "Sistema", "Idioma, armazenamento e informações", NexoraPurple) { selectedCategory = "system" }
                 Text(stringResource(R.string.technical_status), color = NexoraPink, fontSize = 10.sp, letterSpacing = 1.5.sp)
                 val statusText = when (nativeStatus) {
                     2 -> stringResource(R.string.native_core_ready)
@@ -2902,61 +2971,44 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                 Text(statusText, color = NexoraMuted, fontSize = 11.sp)
             }
             "controls" -> {
-                SettingsCategoryCard("🎮", "Botões e personalizar", "Abra a tela de jogo para mover e redimensionar cada botão", NexoraPurple, onOpenTouchEditor)
-                Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Opacidade dos controles", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Slider(modifier = Modifier.weight(1f), value = touchSettings.opacityPercent.toFloat(), onValueChange = { onTouchSettingsChange(touchSettings.copy(opacityPercent = it.roundToInt().coerceIn(0, 100))) }, valueRange = 0f..100f)
-                        Text(touchSettings.opacityPercent.toString() + "%", color = NexoraMuted, fontSize = 11.sp)
+                val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+                Text(if (landscape) "Perfil horizontal" else "Perfil vertical",
+                    color = NexoraPink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("Gire o dispositivo para editar o outro perfil. Os ajustes são salvos automaticamente.",
+                    color = NexoraMuted, fontSize = 12.sp)
+                SettingsCategoryCard(NexoraGlyph.GAME, "Editor de layout", "Mover e redimensionar os botões individualmente", NexoraPurple, onOpenTouchEditor)
+                ControlSettingsGroup("Aparência", "Transparência e apresentação dos controles") {
+                    ControlSettingSlider("Opacidade dos controles", touchSettings.opacityPercent, 0..100, "%") {
+                        onTouchSettingsChange(touchSettings.copy(opacityPercent = it))
                     }
-                    Text("A opacidade pode chegar a 0%, deixando os botões totalmente invisíveis, sem alterar suas áreas de toque.", color = NexoraMuted, fontSize = 11.sp)
+                    Text("0% torna os botões invisíveis sem desativar o toque.", color = NexoraMuted, fontSize = 12.sp)
+                }
+                ControlSettingsGroup("Layout", "Carcaça e posicionamento") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = touchSettings.controlsOnGameScreen,
-                            onCheckedChange = { onTouchSettingsChange(touchSettings.copy(controlsOnGameScreen = it)) }
-                        )
+                        Checkbox(checked = touchSettings.controlsOnGameScreen,
+                            onCheckedChange = { onTouchSettingsChange(touchSettings.copy(controlsOnGameScreen = it)) })
                         Column(Modifier.weight(1f)) {
-                            Text("Sobrepor botões à tela do jogo", color = NexoraText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text("Oculta as barras laterais e libera a área para posicionar os controles sobre a imagem, sem trocar o layout.", color = NexoraMuted, fontSize = 11.sp)
+                            Text("Controles sem carcaça", color = NexoraText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Oculta as molduras dos controles para personalizar o posicionamento.", color = NexoraMuted, fontSize = 11.sp)
                         }
                     }
-                    if (touchSettings.controlsOnGameScreen) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = touchSettings.clipOverlayControls,
-                                onCheckedChange = { onTouchSettingsChange(touchSettings.copy(clipOverlayControls = it)) }
-                            )
-                            Column(Modifier.weight(1f)) {
-                                Text("Recortar botões nos limites da tela", color = NexoraText, fontSize = 12.sp)
-                                Text("Oculta as partes dos sprites que ultrapassarem a área da imagem do jogo. Desative para deixá-las avançar para fora dela.", color = NexoraMuted, fontSize = 10.sp)
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text("Tamanho da tela do jogo", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Slider(
-                            modifier = Modifier.weight(1f),
-                            value = touchSettings.gameScreenScalePercent.toFloat(),
-                            onValueChange = { onTouchSettingsChange(touchSettings.copy(gameScreenScalePercent = it.roundToInt().coerceIn(60, 120))) },
-                            valueRange = 60f..120f
-                        )
-                        Text("${touchSettings.gameScreenScalePercent}%", color = NexoraMuted, fontSize = 11.sp)
-                    }
-                    Text("Ajusta o tamanho da imagem do jogo sem deformar sua proporção.", color = NexoraMuted, fontSize = 11.sp)
-                    Button(
-                        onClick = { showResetControlsConfirmation = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Restaurar padrão dos botões")
+                    TextButton(onClick = { showResetControlsConfirmation = true }) {
+                        Text("Restaurar padrão desta orientação", color = NexoraPink)
                     }
                 }
-                Text("Restaura posição, tamanho e opacidade dos botões somente nesta orientação.", color = NexoraMuted, fontSize = 12.sp)
-                Text("As alterações são salvas automaticamente e não modificam ROMs ou saves.", color = NexoraMuted, fontSize = 12.sp)
+                ControlSettingsGroup("Exibição", "Escala e centralização da imagem") {
+                    ControlSettingSlider("Tamanho da tela", touchSettings.gameScreenScalePercent.coerceIn(60,100), 60..100, "%") {
+                        onTouchSettingsChange(touchSettings.copy(gameScreenScalePercent = it))
+                    }
+                    Text("100% ocupa toda a área disponível sem recortar ou deformar o jogo.", color = NexoraMuted, fontSize = 12.sp)
+                    TextButton(onClick = { onTouchSettingsChange(touchSettings.copy(gameScreenScalePercent=100, gameScreenOffsetXDp=0, gameScreenOffsetYDp=0)) }) {
+                        Text("Centralizar tela", color = NexoraPurple)
+                    }
+                }
             }
             "appearance" -> {
                 val appearanceIsLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-                Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Imagem de fundo", color = NexoraText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text("Escolha uma foto para personalizar o espaço atrás do jogo e dos controles. O NEXORA guarda uma cópia privada.", color = NexoraMuted, fontSize = 11.sp)
                     listOf(0 to "Sem imagem", 1 to "Tela inteira", 2 to "Somente laterais").forEach { (mode, label) ->
@@ -3000,8 +3052,8 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                                 modifier = Modifier.fillMaxSize().graphicsLayer {
                                     scaleX = backgroundSettings.cropScale
                                     scaleY = backgroundSettings.cropScale
-                                    translationX = size.width * backgroundSettings.cropOffsetX
-                                    translationY = size.height * backgroundSettings.cropOffsetY
+                                    translationX = size.width * wallpaperOffset(backgroundSettings.cropOffsetX, backgroundSettings.cropScale)
+                                    translationY = size.height * wallpaperOffset(backgroundSettings.cropOffsetY, backgroundSettings.cropScale)
                                 },
                                 contentScale = ContentScale.Crop
                             )
@@ -3009,21 +3061,30 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                         Text("Ajustar recorte — zoom", color = NexoraText, fontSize = 11.sp)
                         Slider(
                             value = backgroundSettings.cropScale,
-                            onValueChange = { onBackgroundSettingsChange(backgroundSettings.copy(cropScale = it.coerceIn(1f, 3f))) },
+                            onValueChange = { zoom -> onBackgroundSettingsChange(backgroundSettings.copy(
+                                cropScale = zoom,
+                                cropOffsetX = wallpaperOffset(backgroundSettings.cropOffsetX, zoom),
+                                cropOffsetY = wallpaperOffset(backgroundSettings.cropOffsetY, zoom)
+                            )) },
                             valueRange = 1f..3f
                         )
-                        Text("Mover imagem na horizontal", color = NexoraText, fontSize = 11.sp)
-                        Slider(
-                            value = backgroundSettings.cropOffsetX,
-                            onValueChange = { onBackgroundSettingsChange(backgroundSettings.copy(cropOffsetX = it.coerceIn(-1f, 1f))) },
-                            valueRange = -1f..1f
-                        )
-                        Text("Mover imagem na vertical", color = NexoraText, fontSize = 11.sp)
-                        Slider(
-                            value = backgroundSettings.cropOffsetY,
-                            onValueChange = { onBackgroundSettingsChange(backgroundSettings.copy(cropOffsetY = it.coerceIn(-1f, 1f))) },
-                            valueRange = -1f..1f
-                        )
+                        val maxPan = wallpaperOffset(1f, backgroundSettings.cropScale)
+                        if (maxPan > 0f) {
+                            Text("Mover imagem na horizontal", color = NexoraText, fontSize = 11.sp)
+                            Slider(
+                                value = wallpaperOffset(backgroundSettings.cropOffsetX, backgroundSettings.cropScale),
+                                onValueChange = { onBackgroundSettingsChange(backgroundSettings.copy(cropOffsetX = it)) },
+                                valueRange = -maxPan..maxPan
+                            )
+                            Text("Mover imagem na vertical", color = NexoraText, fontSize = 11.sp)
+                            Slider(
+                                value = wallpaperOffset(backgroundSettings.cropOffsetY, backgroundSettings.cropScale),
+                                onValueChange = { onBackgroundSettingsChange(backgroundSettings.copy(cropOffsetY = it)) },
+                                valueRange = -maxPan..maxPan
+                            )
+                        } else {
+                            Text("Amplie a foto para mover sem deixar bordas.", color = NexoraMuted, fontSize = 12.sp)
+                        }
                         TextButton(onClick = {
                             onBackgroundSettingsChange(backgroundSettings.copy(cropScale = 1f, cropOffsetX = 0f, cropOffsetY = 0f))
                         }) {
@@ -3039,7 +3100,7 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                 }
             }
             "emulation" -> {
-                Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Velocidade padrão", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Text("Define a velocidade inicial dos jogos. Você também pode alterá-la durante a partida pelo menu MENU.", color = NexoraMuted, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -3057,7 +3118,7 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                 }
             }
             "audio" -> {
-                Column(Modifier.fillMaxWidth().background(NexoraPanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Volume do jogo", color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Slider(
@@ -3118,20 +3179,36 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
 }
 
 @Composable
-private fun SettingsCategoryCard(symbol: String, title: String, description: String, accent: Color, onClick: () -> Unit) {
+private fun SettingsCategoryCard(symbol: NexoraGlyph, title: String, description: String, accent: Color, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-            .background(NexoraPanel).border(1.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+        modifier = Modifier.fillMaxWidth().nexoraCard()
             .clickable(onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(symbol, color = accent, fontSize = 24.sp)
+        NexoraDrawGlyph(symbol, accent, Modifier.size(26.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, color = NexoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Text(description, color = NexoraMuted, fontSize = 11.sp)
         }
-        Text("›", color = accent, fontSize = 24.sp)
+        NexoraDrawGlyph(NexoraGlyph.ARROW, accent, Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun ControlSettingsGroup(title: String, subtitle: String, content: @Composable () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().nexoraCard(16.dp).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical=6.dp),
+            verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color=NexoraText, fontSize=16.sp, fontWeight=FontWeight.SemiBold)
+                Text(subtitle, color=NexoraMuted, fontSize=12.sp)
+            }
+            Text(if(expanded) "−" else "+", color=NexoraPink,fontSize=22.sp)
+        }
+        if(expanded) content()
     }
 }
 
