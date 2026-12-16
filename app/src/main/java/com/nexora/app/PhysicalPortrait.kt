@@ -48,14 +48,14 @@ private fun CaseMould(modifier: Modifier) {
         val w = size.width
         val h = size.height
         val u = w / 100f
-        val lid = h * .46f
+        val lid = h * LID_RATIO
         val base = h - lid
         val bevel = CornerRadius(6*u)
         fun plate(y: Float) {
             val top = Offset(0f, y)
             val bounds = Size(w, lid)
-            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF544667), Color(0xFF382E4D),
-                Color(0xFF2A2539), Color(0xFF201D2C)), y, y+lid), top, bounds, bevel)
+            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF514960), Color(0xFF393347),
+                Color(0xFF302B40), Color(0xFF201D2C)), y, y+lid), top, bounds, bevel)
             drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF8B789F), Color(0xFF463950),
                 Color(0xFF100E19)), y, y+lid), top, bounds, bevel, style = Stroke(.55f*u))
             drawRoundRect(Color(0x28231A33), top + Offset(u,u), Size(w-2*u,lid-2*u), CornerRadius(5*u), style=Stroke(.6f*u))
@@ -91,10 +91,18 @@ private fun CaseMould(modifier: Modifier) {
     }
 }
 
-private fun Modifier.lcdFrame(caseWidth: Float) = drawBehind {
+private fun Modifier.lcdFrame(caseWidth: Float, wide: Boolean) = drawBehind {
+    if (wide) {
+        val edge = minOf(5.dp.toPx(),size.height*.022f)
+        val p = Offset(-edge,-edge)
+        val rect = Size(size.width+edge*2,size.height+edge*2)
+        drawRoundRect(Color(0xFF0B0A10),p,rect,CornerRadius(edge))
+        drawRoundRect(Color(0xFF696179),p,rect,CornerRadius(edge),style=Stroke(.7.dp.toPx()))
+        return@drawBehind
+    }
     val u = caseWidth.dp.toPx()/100f
-    val origin = Offset(-3.5f*u,-3.5f*u)
-    val bounds = Size(size.width+7*u,size.height+11*u)
+    val origin = Offset(-3f*u,-3f*u)
+    val bounds = Size(size.width+6*u,size.height+10*u)
     val corners = CornerRadius(3*u)
     drawRoundRect(Color(0xFF0A0910),origin,bounds,corners)
     drawRoundRect(Color(0xFF70647E),origin,bounds,corners,style=Stroke(.38f*u))
@@ -103,12 +111,12 @@ private fun Modifier.lcdFrame(caseWidth: Float) = drawBehind {
 }
 
 @Composable
-internal fun PhysicalPortrait(
+internal fun PhysicalConsole(
     settings: TouchControlSettings, aspect: Float, shoulders: Boolean,
     display: @Composable () -> Unit, button: @Composable (SpKey) -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black),contentAlignment=Alignment.Center) {
-        val shell = portraitShell(maxWidth.value, maxHeight.value)
+        val shell = consoleShell(maxWidth.value, maxHeight.value)
         val w = shell.width
         val h = shell.height
         val lid = shell.lid
@@ -117,28 +125,46 @@ internal fun PhysicalPortrait(
         val slackX = ((shell.displayWidth-viewport.width)/2).coerceAtLeast(0f)
         val slackY = ((shell.displayHeight-viewport.height)/2).coerceAtLeast(0f)
         Box(Modifier.size(w.dp,h.dp)) {
-            CaseMould(Modifier.matchParentSize())
-            Image(painterResource(R.drawable.nexora_cat_mascot), null,
-                Modifier.offset((w*.423f).dp,(deck + lid*.13f-w*.077f).dp).size((w*.154f).dp),
-                colorFilter=ColorFilter.tint(Color(0xFF20182F)))
+            val wide = shell.horizontal
+            val rail = shell.rail
+            if (wide) {
+                Canvas(Modifier.matchParentSize()) {
+                    val r = CornerRadius(size.height*.074f)
+                    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF51495F), Color(0xFF393348),
+                        Color(0xFF292637),Color(0xFF211E2B))),cornerRadius=r)
+                    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF8C809E),Color(0xFF49435B),
+                        Color(0xFF181522))),cornerRadius=r,style=Stroke(1.1.dp.toPx()))
+                }
+            } else {
+                CaseMould(Modifier.matchParentSize())
+                Image(painterResource(R.drawable.nexora_cat_mascot), null,
+                    Modifier.offset((w*.423f).dp,(deck + lid*.13f-w*.077f).dp).size((w*.154f).dp),
+                    colorFilter=ColorFilter.tint(Color(0xFF221B31)))
+            }
             // Bezel follows the actual viewport and stays inside the lid on zoom or pan.
             Box(Modifier.offset(
                 ((w-viewport.width)/2 + settings.gameScreenOffsetXDp.toFloat().coerceIn(-slackX,slackX)).dp,
-                ((lid-viewport.height)/2-w*.02f + settings.gameScreenOffsetYDp.toFloat().coerceIn(-slackY,slackY)).dp
-            ).size(viewport.width.dp,viewport.height.dp).lcdFrame(w).background(Color.Black),
+                (shell.screenY-viewport.height/2 + settings.gameScreenOffsetYDp.toFloat().coerceIn(-slackY,slackY)).dp
+            ).size(viewport.width.dp,viewport.height.dp).lcdFrame(w,wide).background(Color.Black),
                 contentAlignment=Alignment.Center) { display() }
 
             // Input layer. Retain the existing touch handlers and independent offsets.
             CompositionLocalProvider(LocalPhysicalKeys provides true) {
-                val cx = w*.261f + settings.dpadOffsetXDp
-                val cy = deck + lid*.484f + settings.dpadOffsetYDp
-                val pad = minOf(settings.dpadSizeDp, (w*.346f).roundToInt(), (lid*.44f).roundToInt())
-                val a = minOf(settings.aSizeDp,(w*.153f).roundToInt(),(lid*.22f).roundToInt())
-                val b = minOf(settings.bSizeDp,(w*.153f).roundToInt(),(lid*.22f).roundToInt())
-                val ax = w*.85f + settings.aOffsetXDp
-                val ay = deck+lid*.417f + settings.aOffsetYDp
-                val bx = w*.657f + settings.bOffsetXDp
-                val by = deck+lid*.548f + settings.bOffsetYDp
+                val pad = minOf(settings.dpadSizeDp, (if (wide) minOf(rail*.74f,h*.39f)
+                    else minOf(w*.346f,lid*.44f)).roundToInt())
+                val limit = (if (wide) minOf(rail*.328f,h*.15f) else minOf(w*.153f,lid*.22f)).roundToInt()
+                val a = minOf(settings.aSizeDp,limit)
+                val b = minOf(settings.bSizeDp,limit)
+                fun inset(v: Float, span: Float, d: Int): Float {
+                    val margin = minOf(span/2,d*.64f)
+                    return v.coerceIn(margin,span-margin)
+                }
+                val cx = inset((if(wide) rail*.49f else w*.261f)+settings.dpadOffsetXDp,w,pad)
+                val cy = inset((if(wide) h*.518f else deck+lid*.484f)+settings.dpadOffsetYDp,h,pad)
+                val ax = inset((if(wide) w-rail*.27f else w*.85f)+settings.aOffsetXDp,w,a)
+                val ay = inset((if(wide) h*.46f else deck+lid*.425f)+settings.aOffsetYDp,h,a)
+                val bx = inset((if(wide) w-rail*.695f else w*.657f)+settings.bOffsetXDp,w,b)
+                val by = inset((if(wide) h*.563f else deck+lid*.543f)+settings.bOffsetYDp,h,b)
                 Canvas(Modifier.matchParentSize()) {
                     val c = Offset(cx.dp.toPx(),cy.dp.toPx())
                     val r = pad.dp.toPx()*.595f
@@ -166,8 +192,9 @@ internal fun PhysicalPortrait(
                     Box(Modifier.offset(left.dp,top.dp)
                         .size(width.dp,key.dp.dp).semantics { contentDescription = key.name }) {
                         if (key.cell == 5) Canvas(Modifier.matchParentSize()) {
-                            inscription(key.name,Offset(size.width/2,-w.dp.toPx()*.016f),
-                                w.dp.toPx()*.026f,0xFFE2DBEE.toInt())
+                            val unit = (if (wide) h else w).dp.toPx()
+                            inscription(key.name,Offset(size.width/2,-unit*.016f),
+                                unit*.026f,0xFFE2DBEE.toInt())
                         }
                         button(key)
                     }
@@ -176,15 +203,24 @@ internal fun PhysicalPortrait(
                 place(SpKey("A",7,1,a),ax,ay)
                 place(SpKey("B",9,2,b),bx,by)
                 if (shoulders) {
-                    val cap = minOf(w*.105f,h*.07f).roundToInt()
-                    place(SpKey("L",11,512,minOf(settings.lSizeDp,cap)),w*.16f+settings.lOffsetXDp,h*.5f+settings.lOffsetYDp)
-                    place(SpKey("R",13,256,minOf(settings.rSizeDp,cap)),w*.84f+settings.rOffsetXDp,h*.5f+settings.rOffsetYDp)
+                    val cap = (if(wide) minOf(rail*.30f,h*.135f) else minOf(w*.104f,h*.052f)).roundToInt()
+                    @Composable fun shoulderKey(name: String, cell: Int, mask: Int, dp: Int, dx: Int, dy: Int) {
+                        val key = SpKey(name,cell,mask,minOf(dp,cap))
+                        val x = if (wide) rail*.49f else w*.16f
+                        val socketW = if (wide) rail*.94f else w*.294f
+                        val socketH = if (wide) h*.225f else h*.061f
+                        place(key, (if(cell==11) x else w-x) + socketShift(dx,socketW,key.dp*(198f/76f)),
+                            (if(wide) h*.14f else h*.5f) + socketShift(dy,socketH,key.dp.toFloat()))
+                    }
+                    shoulderKey("L",11,512,settings.lSizeDp,settings.lOffsetXDp,settings.lOffsetYDp)
+                    shoulderKey("R",13,256,settings.rSizeDp,settings.rOffsetXDp,settings.rOffsetYDp)
                 }
-                val keyLimit = minOf(w*.157f,lid*.176f).roundToInt()
-                val y = deck+lid*.837f
-                place(SpKey("MENU",5,0,minOf(settings.menuSizeDp,keyLimit)),w*.275f+settings.menuOffsetXDp,y+settings.menuOffsetYDp)
+                val keyLimit = (if(wide) h*.113f else minOf(w*.157f,lid*.176f)).roundToInt()
+                val y = if (wide) h*.935f else deck+lid*.837f
+                val spacing = if(wide) minOf(h*.178f,w*.18f) else w*.225f
+                place(SpKey("MENU",5,0,minOf(settings.menuSizeDp,keyLimit)),w*.5f-spacing+settings.menuOffsetXDp,y+settings.menuOffsetYDp)
                 place(SpKey("SELECT",5,4,minOf(settings.selectSizeDp,keyLimit)),w*.5f+settings.selectOffsetXDp,y+settings.selectOffsetYDp)
-                place(SpKey("START",5,8,minOf(settings.startSizeDp,keyLimit)),w*.725f+settings.startOffsetXDp,y+settings.startOffsetYDp)
+                place(SpKey("START",5,8,minOf(settings.startSizeDp,keyLimit)),w*.5f+spacing+settings.startOffsetXDp,y+settings.startOffsetYDp)
             }
         }
     }
@@ -226,7 +262,7 @@ internal fun PhysicalKey(cell: Int, modifier: Modifier) {
                     val arrow = Path().apply {
                         moveTo(w*.5f,h*.09f); lineTo(w*.57f,h*.19f); lineTo(w*.43f,h*.19f); close()
                     }
-                    drawPath(arrow,Color(0xFF1C1C25))
+                    drawPath(arrow,Color(0xFF8F8A9D))
                 }
             }
         } else if (cell>=11) {
@@ -249,8 +285,8 @@ internal fun PhysicalKey(cell: Int, modifier: Modifier) {
             drawCircle(light,radius,p,style=Stroke(.8.dp.toPx()))
             if(!small) {
                 val label=if(cell<9)"A" else "B"
-                inscription(label,p+Offset(0f,h*.023f),h*.44f,0xFF73717F.toInt())
-                inscription(label,p,h*.44f,0xFF181820.toInt())
+                inscription(label,p+Offset(0f,h*.023f),h*.44f,0xFF101017.toInt())
+                inscription(label,p,h*.44f,0xFFC1BACC.toInt())
             }
         }
     }
