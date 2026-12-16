@@ -1436,6 +1436,7 @@ private fun PlayerScreen(
                             }
                         }
                     }
+                }
             } else if (!bareControls) {
                 PhysicalPortrait(controlSettings, videoAspectRatio, !isGbFamily, display = {
                     GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio)
@@ -1451,7 +1452,6 @@ private fun PlayerScreen(
                         else -> NexoraTouchButton(key.cell, key.cell + 1, Modifier.fillMaxSize().alpha(opacity), keyMask = key.mask)
                     }
                 }
-            } else {
             } else {
                 Column(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp),
