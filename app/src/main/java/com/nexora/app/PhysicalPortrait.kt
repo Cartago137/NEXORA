@@ -43,7 +43,7 @@ private fun DrawScope.inscription(word: String, at: Offset, height: Float, ink: 
 
 // Fixed shell layer. All coordinates scale with the physical case, independently of the ROM.
 @Composable
-private fun CaseMould(modifier: Modifier) {
+private fun CaseMould(modifier: Modifier, finish: ShellFinish) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -54,8 +54,9 @@ private fun CaseMould(modifier: Modifier) {
         fun plate(y: Float) {
             val top = Offset(0f, y)
             val bounds = Size(w, lid)
-            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF514960), Color(0xFF393347),
-                Color(0xFF302B40), Color(0xFF201D2C)), y, y+lid), top, bounds, bevel)
+            val body = if (finish == ShellFinish.VIOLET) listOf(Color(0xFF514960), Color(0xFF393347),
+                Color(0xFF302B40), Color(0xFF201D2C)) else finish.tones()
+            drawRoundRect(Brush.verticalGradient(body, y, y+lid), top, bounds, bevel)
             drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF8B789F), Color(0xFF463950),
                 Color(0xFF100E19)), y, y+lid), top, bounds, bevel, style = Stroke(.55f*u))
             drawRoundRect(Color(0x28231A33), top + Offset(u,u), Size(w-2*u,lid-2*u), CornerRadius(5*u), style=Stroke(.6f*u))
@@ -72,8 +73,9 @@ private fun CaseMould(modifier: Modifier) {
         for (x in listOf(.075f,.925f)) indent(x*w,lid*.957f,1.15f*u)
         // Continuous hinge axle and three fitted knuckles.
         drawRect(Color(0xFF14111D), Offset(3*u,lid-2*u), Size(w-6*u,base-lid+4*u))
-        val roll = Brush.verticalGradient(listOf(Color(0xFF261E33), Color(0xFF635378),
-            Color(0xFF483960), Color(0xFF302741), Color(0xFF1C1729), Color(0xFF473957)), lid, base)
+        val roll = Brush.verticalGradient(if (finish == ShellFinish.VIOLET)
+            listOf(Color(0xFF261E33),Color(0xFF635378),Color(0xFF483960),Color(0xFF302741),Color(0xFF1C1729),Color(0xFF473957))
+            else finish.tones().let { listOf(it[3],it[0],it[1],it[2],it[3],it[2]) }, lid, base)
         for ((x, span) in listOf(1f to 30f, 31.6f to 36.8f, 69f to 30f)) {
             val pos=Offset(x*u,lid)
             val dims=Size(span*u,base-lid)
@@ -91,9 +93,58 @@ private fun CaseMould(modifier: Modifier) {
     }
 }
 
+private fun ShellFinish.tones(): List<Color> {
+    val base = Color(argb)
+    return listOf(lerp(base, Color.White, .21f), base, lerp(base, Color.Black, .16f),
+        lerp(base, Color.Black, .42f))
+}
+
+// Single-piece horizontal chassis. Keep the faceplate and all highlights behind input.
+@Composable
+private fun MicroBody(modifier: Modifier, finish: ShellFinish, shoulders: Boolean) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val rail = (w - w * MICRO_DISPLAY_FRACTION) * .5f
+        val u = minOf(rail,h*.5f)
+        val r = CornerRadius(u*.21f)
+        val edge = u*.023f
+        val tones = finish.tones()
+        drawRoundRect(Color(0xFF15141D),cornerRadius=r)
+        drawRoundRect(Brush.verticalGradient(tones),Offset(edge,edge),
+            Size(w-edge*2,h-edge*2),CornerRadius(u*.19f))
+        drawRoundRect(Brush.verticalGradient(listOf(tones.first(),tones[2],tones.last())),
+            Offset(edge*.5f,edge*.5f),Size(w-edge,h-edge),r,style=Stroke(edge*.93f))
+        drawRoundRect(Color(0x4DFFFFFF),Offset(edge,edge),Size(w-2*edge,h-2*edge),
+            CornerRadius(u*.19f),style=Stroke(u*.004f))
+        // Smoked glass extends slightly beyond the LCD. The wordmark stays clear of the pixels.
+        val glass = Offset(rail-u*.042f,h*.009f)
+        val bounds = Size(w-2*glass.x,h-.018f*h)
+        val corners=CornerRadius(u*.075f)
+        drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF23222A),Color(0xFF09090E),
+            Color(0xFF17161E))),glass,bounds,corners)
+        drawRoundRect(Color(0xFF08080C),glass,bounds,corners,style=Stroke(.009f*u))
+        inscription("NEXORA",Offset(w*.5f,h*.962f),minOf(h*.032f,u*.096f),0xFFDEDCE5.toInt(),.16f)
+        for (x in listOf(rail*.49f,w-rail*.49f)) {
+            if (shoulders) {
+                val lip=Size(u*.79f,minOf(h*.18f,u*.40f))
+                val p=Offset(x-lip.width/2,h*.14f-lip.height/2)
+                drawRoundRect(Color(0x44FFFFFF),p+Offset(0f,u*.007f),lip,CornerRadius(u*.073f))
+                drawRoundRect(Color(0x77000000),p,lip,CornerRadius(u*.073f))
+            } else {
+                for (col in -2..2) for (row in -1..1) {
+                    val p=Offset(x+col*u*.075f,h*.14f+row*u*.066f)
+                    drawCircle(Color(0x66FFFFFF),u*.019f,p+Offset(0f,u*.006f))
+                    drawCircle(Color(0xFF1B1923),u*.019f,p)
+                }
+            }
+        }
+    }
+}
+
 private fun Modifier.lcdFrame(caseWidth: Float, wide: Boolean) = drawBehind {
     if (wide) {
-        val edge = minOf(5.dp.toPx(),size.height*.022f)
+        val edge = minOf(3.dp.toPx(),size.height*.012f,caseWidth.dp.toPx()*.005f)
         val p = Offset(-edge,-edge)
         val rect = Size(size.width+edge*2,size.height+edge*2)
         drawRoundRect(Color(0xFF0B0A10),p,rect,CornerRadius(edge))
@@ -127,16 +178,11 @@ internal fun PhysicalConsole(
         Box(Modifier.size(w.dp,h.dp)) {
             val wide = shell.horizontal
             val rail = shell.rail
+            val finish = ShellFinish.from(settings.shellColorArgb)
             if (wide) {
-                Canvas(Modifier.matchParentSize()) {
-                    val r = CornerRadius(size.height*.074f)
-                    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF51495F), Color(0xFF393348),
-                        Color(0xFF292637),Color(0xFF211E2B))),cornerRadius=r)
-                    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF8C809E),Color(0xFF49435B),
-                        Color(0xFF181522))),cornerRadius=r,style=Stroke(1.1.dp.toPx()))
-                }
+                MicroBody(Modifier.matchParentSize(),finish,shoulders)
             } else {
-                CaseMould(Modifier.matchParentSize())
+                CaseMould(Modifier.matchParentSize(),finish)
                 Image(painterResource(R.drawable.nexora_cat_mascot), null,
                     Modifier.offset((w*.423f).dp,(deck + lid*.13f-w*.077f).dp).size((w*.154f).dp),
                     colorFilter=ColorFilter.tint(Color(0xFF221B31)))
@@ -192,9 +238,9 @@ internal fun PhysicalConsole(
                     Box(Modifier.offset(left.dp,top.dp)
                         .size(width.dp,key.dp.dp).semantics { contentDescription = key.name }) {
                         if (key.cell == 5) Canvas(Modifier.matchParentSize()) {
-                            val unit = (if (wide) h else w).dp.toPx()
+                            val unit = (if (wide) minOf(h,rail*2f) else w).dp.toPx()
                             inscription(key.name,Offset(size.width/2,-unit*.016f),
-                                unit*.026f,0xFFE2DBEE.toInt())
+                                unit*.026f,if(wide && finish == ShellFinish.SILVER) 0xFF211F29.toInt() else 0xFFF5F3FA.toInt())
                         }
                         button(key)
                     }
@@ -207,20 +253,19 @@ internal fun PhysicalConsole(
                     @Composable fun shoulderKey(name: String, cell: Int, mask: Int, dp: Int, dx: Int, dy: Int) {
                         val key = SpKey(name,cell,mask,minOf(dp,cap))
                         val x = if (wide) rail*.49f else w*.16f
-                        val socketW = if (wide) rail*.94f else w*.294f
-                        val socketH = if (wide) h*.225f else h*.061f
+                        val socketW = if (wide) rail*.80f else w*.294f
+                        val socketH = if (wide) h*.177f else h*.061f
                         place(key, (if(cell==11) x else w-x) + socketShift(dx,socketW,key.dp*(198f/76f)),
                             (if(wide) h*.14f else h*.5f) + socketShift(dy,socketH,key.dp.toFloat()))
                     }
                     shoulderKey("L",11,512,settings.lSizeDp,settings.lOffsetXDp,settings.lOffsetYDp)
                     shoulderKey("R",13,256,settings.rSizeDp,settings.rOffsetXDp,settings.rOffsetYDp)
                 }
-                val keyLimit = (if(wide) h*.113f else minOf(w*.157f,lid*.176f)).roundToInt()
-                val y = if (wide) h*.935f else deck+lid*.837f
-                val spacing = if(wide) minOf(h*.178f,w*.18f) else w*.225f
-                place(SpKey("MENU",5,0,minOf(settings.menuSizeDp,keyLimit)),w*.5f-spacing+settings.menuOffsetXDp,y+settings.menuOffsetYDp)
-                place(SpKey("SELECT",5,4,minOf(settings.selectSizeDp,keyLimit)),w*.5f+settings.selectOffsetXDp,y+settings.selectOffsetYDp)
-                place(SpKey("START",5,8,minOf(settings.startSizeDp,keyLimit)),w*.5f+spacing+settings.startOffsetXDp,y+settings.startOffsetYDp)
+                val keyLimit = (if(wide) minOf(h*.123f,rail*.34f) else minOf(w*.157f,lid*.176f)).roundToInt()
+                val y = shell.systemKeyY
+                place(SpKey("MENU",5,0,minOf(settings.menuSizeDp,keyLimit)),shell.menuX+settings.menuOffsetXDp,y+settings.menuOffsetYDp)
+                place(SpKey("SELECT",5,4,minOf(settings.selectSizeDp,keyLimit)),shell.selectX+settings.selectOffsetXDp,y+settings.selectOffsetYDp)
+                place(SpKey("START",5,8,minOf(settings.startSizeDp,keyLimit)),shell.startX+settings.startOffsetXDp,y+settings.startOffsetYDp)
             }
         }
     }
