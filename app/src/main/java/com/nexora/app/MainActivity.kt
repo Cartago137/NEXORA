@@ -1344,7 +1344,7 @@ private fun PlayerScreen(
     }
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(NexoraBackground)
+        modifier = Modifier.fillMaxSize().background(Color.Black)
     ) {
         val isLandscape = maxWidth > maxHeight
         val selectedBackgroundPath = backgroundSettings.imagePath(isLandscape)
@@ -1373,7 +1373,7 @@ private fun PlayerScreen(
             val sideDpadLimit = (sideWidth.value - 16f).toInt().coerceAtLeast(40)
             val sideActionLimit = ((sideWidth.value - 20f) / 2f).toInt().coerceAtLeast(24)
             val sideShoulderLimit = ((sideWidth.value - 16f) / (198f / 76f)).toInt().coerceAtLeast(24)
-            if (isLandscape) {
+            if (isLandscape && bareControls) {
                 Row(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp)
                         .then(if (bareControls) Modifier else Modifier.retroHousing(18.dp)).padding(4.dp),
@@ -1438,7 +1438,7 @@ private fun PlayerScreen(
                     }
                 }
             } else if (!bareControls) {
-                PhysicalPortrait(controlSettings, videoAspectRatio, !isGbFamily, display = {
+                PhysicalConsole(controlSettings, videoAspectRatio, !isGbFamily, display = {
                     GameFrame(frameError, frameReady, frameVersion, frameImage, frameLock, videoAspectRatio)
                 }) { key ->
                     val opacity = controlSettings.opacityPercent / 100f
@@ -2691,7 +2691,7 @@ private fun TouchLayoutEditorScreen(
         }
         onSettingsChange(next)
     }
-    Box(Modifier.fillMaxSize().background(NexoraBackground)) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (backgroundSettings.mode != 0 && backgroundBitmap != null) {
             Image(
                 bitmap = backgroundBitmap,
@@ -2726,7 +2726,7 @@ private fun TouchLayoutEditorScreen(
             val dpadLimit = if (landscape) (sideWidth.value - 16f).toInt().coerceAtLeast(40) else (deckWidth * .48f).toInt().coerceAtLeast(48)
             val actionLimit = if (landscape) ((sideWidth.value - 20f) / 2f).toInt().coerceAtLeast(24) else (deckWidth * .20f).toInt().coerceAtLeast(24)
             val shoulderLimit = if (landscape) ((sideWidth.value - 16f) / (198f/76f)).toInt().coerceAtLeast(24) else ((deckWidth - 48f) / (2f*(198f/76f))).toInt().coerceAtLeast(24)
-            if (landscape) {
+            if (landscape && bareControls) {
                 Row(
                     Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp).then(if (bareControls) Modifier else Modifier.retroHousing(18.dp)).padding(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -2762,7 +2762,7 @@ private fun TouchLayoutEditorScreen(
                     }
                 }
             } else if (!bareControls) {
-                PhysicalPortrait(settings, previewAspectRatio, previewAspectRatio > 1.3f, display = {
+                PhysicalConsole(settings, previewAspectRatio, previewAspectRatio > 1.3f, display = {
                     Box(Modifier.fillMaxSize()
                                 .pointerInput(isLandscape) {
                                     detectTapGestures(onTap = { selected = "Tela" })
