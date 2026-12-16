@@ -25,6 +25,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -2977,7 +2978,53 @@ private fun SettingsScreen(nativeStatus: Int, touchSettings: TouchControlSetting
                 Text("Gire o dispositivo para editar o outro perfil. Os ajustes são salvos automaticamente.",
                     color = NexoraMuted, fontSize = 12.sp)
                 SettingsCategoryCard(NexoraGlyph.GAME, "Editor de layout", "Mover e redimensionar os botões individualmente", NexoraPurple, onOpenTouchEditor)
-                ControlSettingsGroup("Aparência", "Transparência e apresentação dos controles") {
+                val finish = ShellFinish.from(touchSettings.shellColorArgb)
+                ControlSettingsGroup("Carcaça", "Cor atual · ${finish.label}  ·  Ver outras cores") {
+                    Text("Prévia horizontal", color = NexoraMuted, fontSize = 12.sp)
+                    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
+                        Box(Modifier.width(390.dp).aspectRatio(2.1f)
+                            .clip(RoundedCornerShape(12.dp))) {
+                            PhysicalConsole(TouchControlSettings(shellColorArgb = finish.argb),
+                                1.5f, true, display = { Box(Modifier.fillMaxSize().background(Color(0xFF12121B))) }
+                            ) { key -> PhysicalKey(key.cell, Modifier.fillMaxSize()) }
+                        }
+                    }
+                    Text("A cor vale para as duas orientações. Toque para aplicar.",
+                        color = NexoraMuted, fontSize = 12.sp)
+                    ShellFinish.values().toList().chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            pair.forEach { option ->
+                                val active = finish == option
+                                val shape = RoundedCornerShape(12.dp)
+                                Row(Modifier.weight(1f).heightIn(min = 48.dp)
+                                    .clip(shape).background(if (active) NexoraPurple.copy(alpha=.19f) else NexoraBackground)
+                                    .border(1.dp, if (active) NexoraPurple else NexoraMuted.copy(alpha=.22f), shape)
+                                    .selectable(selected = active, role = androidx.compose.ui.semantics.Role.RadioButton) {
+                                        onTouchSettingsChange(touchSettings.copy(shellColorArgb = option.argb))
+                                    }.padding(horizontal=8.dp,vertical=6.dp),
+                                    verticalAlignment=Alignment.CenterVertically,
+                                    horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                                    Box(Modifier.size(24.dp).background(Color(option.argb),RoundedCornerShape(8.dp)),
+                                        contentAlignment=Alignment.Center) {
+                                        if(active) Text("✓",color=if(option==ShellFinish.SILVER) Color.Black else Color.White,
+                                            fontSize=14.sp,fontWeight=FontWeight.Bold)
+                                    }
+                                    Text(option.label,color=NexoraText,fontSize=12.sp)
+                                }
+                            }
+                        }
+                    }
+                    val hasPhoto = backgroundSettings.mode != 0 && backgroundSettings.imagePath(landscape).isNotBlank()
+                    if (touchSettings.controlsOnGameScreen || hasPhoto) {
+                        Text("A carcaça está oculta. Você pode exibi-la sem excluir a foto.",
+                            color=NexoraMuted,fontSize=12.sp)
+                        TextButton(onClick={
+                            if(hasPhoto) onBackgroundSettingsChange(backgroundSettings.copy(mode=0))
+                            onTouchSettingsChange(touchSettings.copy(controlsOnGameScreen=false))
+                        }) { Text("Mostrar carcaça",color=NexoraPink) }
+                    }
+                }
+                ControlSettingsGroup("Aparência", "Transparência dos controles") {
                     ControlSettingSlider("Opacidade dos controles", touchSettings.opacityPercent, 0..100, "%") {
                         onTouchSettingsChange(touchSettings.copy(opacityPercent = it))
                     }
