@@ -1,5 +1,12 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-15 21:24 (Brasília, UTC−3) — Visor e carcaça 0.6.10 / 27
+
+- Última versão usada por contexto: 0.6.9 / 26. Capturas de jogo nas duas orientações. Pedido de ampliar um pouco o visor e deixar o conjunto mais natural. L/R apareciam acima dos encaixes, horizontal usava os sprites claros antigos.
+- PR #56 em rascunho, fix/console-fit-0.6.10 a partir de 7652765, build 47f9dd881dfe4ec1aad16beef189d6a258854d08. Visor vertical até 89% da largura da carcaça, base horizontal Micro com controles grafite, L/R limitados aos encaixes sem substituir preferências salvas, fundo preto. Nas dimensões das capturas em escala total, larguras GBA estimadas de 609 e 849 px. Foto e controles livres seguem em modo separado. Sem mudanças no núcleo, áudio ou saves.
+- Actions 49682369052 passou nos testes JVM e na compilação. Artefato 16946576703, ZIP conferido, APK SHA-256 0cff3fb4fcd8e3a20362c3b869446b87385c4d0e6a511b9b9e0ba70b84c44d9a. Manifesto com.nexora.app 0.6.10 / 27, arm64-v8a e x86_64. Assinatura v2, integridade e certificado conferidos contra a referência anterior.
+- Pendente verificar conforto e estética no aparelho, em especial L/R, editor e rotação em GBA e GB/GBC. Sem merge ou publicação.
+
 ## 2026-12-15 21:10 (Brasília, UTC−3) — Carcaça física 0.6.9 / 26
 
 - Última usada confirmada pelo contexto: 0.6.7 / 24 com áudio aprovado e faixa resolvida. A 0.6.8 foi uma etapa intermediária sem teste confirmado. Nova referência interpretada como vertical conforme descrição detalhada. Manter horizontal Micro.
