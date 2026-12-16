@@ -4,22 +4,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PortraitLayoutTest {
-    @Test fun tallPhoneGivesBothHalvesRoom() {
-        for (aspect in listOf(1.5f, 160f/144f)) {
-            val base = portraitDeckMin(400f, 860f, aspect)
-            assertTrue(base in 400f..430f)
-            val screen = fitDisplay(350f, 860f - 34f - base - 34f, aspect)
-            assertEquals(350f, screen.width, .01f)
-        }
+    @Test fun portraitPhoneMatchesReference() {
+        val shell = portraitShell(400f, 860f)
+        assertEquals(372f, shell.width, .01f)
+        assertEquals(shell.height * .08f, shell.height - 2 * shell.lid, .001f)
+        val gba = fitDisplay(shell.displayWidth, shell.displayHeight, 1.5f)
+        assertEquals(.835f, gba.width / shell.width, .001f)
     }
 
-    @Test fun noNewWidthLossOnShortScreens() {
+    @Test fun allLcdSizesStayWithinTheLid() {
         for (w in listOf(320f, 400f, 600f)) for (h in listOf(600f, 720f, 990f)) {
-            for (aspect in listOf(1.5f, 160f/144f)) {
-                val base = portraitDeckMin(w, h, aspect)
-                val before = fitDisplay(w - 50f, h - 68f - 280f, aspect)
-                val after = fitDisplay(w - 50f, h - 68f - maxOf(280f, base), aspect)
-                assertEquals(before.width, after.width, .01f)
+            val shell = portraitShell(w,h)
+            assertTrue(shell.width <= w && shell.height <= h)
+            for (aspect in listOf(1.5f, 160f/144f)) for (scale in listOf(60,85,100)) {
+                val frame = fitDisplay(shell.displayWidth, shell.displayHeight, aspect, scale)
+                assertEquals(aspect, frame.width/frame.height, .001f)
+                assertTrue(frame.width + shell.width * .07f < shell.width)
+                assertTrue(frame.height + shell.width * .11f < shell.lid)
             }
         }
     }
