@@ -4,10 +4,14 @@ internal const val LID_RATIO = .468f
 
 internal data class ShellSize(val width: Float, val height: Float, val horizontal: Boolean) {
     val lid = height * LID_RATIO
-    val displayWidth = width * (if (horizontal) .59f else .89f)
-    val displayHeight = if (horizontal) height * .81f else lid * .86f - width * .10f
-    val screenY = if (horizontal) height * .426f else lid / 2 - width * .02f
+    val displayWidth = width * (if (horizontal) .612f else .89f)
+    val displayHeight = if (horizontal) height * .90f else lid * .86f - width * .10f
+    val screenY = if (horizontal) height * .478f else lid / 2 - width * .02f
     val rail = (width - displayWidth) / 2
+    val systemKeyY = if (horizontal) height * .865f else height - lid * .163f
+    val menuX = if (horizontal) rail * .49f else width * .275f
+    val selectX = if (horizontal) width - rail * .704f else width * .5f
+    val startX = if (horizontal) width - rail * .277f else width * .725f
 }
 
 internal fun consoleShell(width: Float, height: Float): ShellSize {
