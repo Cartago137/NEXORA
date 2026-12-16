@@ -1,5 +1,12 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-15 21:10 (Brasília, UTC−3) — Carcaça física 0.6.9 / 26
+
+- Última usada confirmada pelo contexto: 0.6.7 / 24 com áudio aprovado e faixa resolvida. A 0.6.8 foi uma etapa intermediária sem teste confirmado. Nova referência interpretada como vertical conforme descrição detalhada. Manter horizontal Micro.
+- PR #55 em rascunho, feature/physical-sp-0.6.9 a partir de 004493f, compilação 15f24a088435941dfdb795d59a50da23bfec9c47. Carcaça grafite/violeta em camadas, tampa e base de 46%, dobradiça 8%, apoios e marca, duas grades, gato, LEDs decorativos, controles em relevo e cavidades, L/R na dobradiça para GBA, turbo no menu. Jogo e editor compartilham o desenho. Foto personalizada ou Controles sem carcaça mantêm o visual livre.
+- Primeira tentativa 49679793421 falhou por sintaxe. Corrigida no commit acima. Actions 49680093412 e testes JVM aprovados, ZIP do artefato 16945263259 verificado. APK SHA-256 798254ecbd37a5bebbcb89bdea582dbc402d0b129c5c1f9f78d69d66d7bab9b1. Manifesto com.nexora.app 0.6.9/26, arm64-v8a e x86_64, integridade e assinatura v2 verificadas com o certificado da 0.6.7.
+- Pendente: conferir estética e conforto no aparelho, mudança de orientação, personalização, multitoque e persistência de áudio e saves. Sem merge ou publicação.
+
 ## 2026-12-15 21:00 (Brasília, UTC−3) — Carcaça vertical 0.6.8 / 25
 
 - Última versão usada e confirmada no contexto: 0.6.7 / 24. Usuário aprovou áudio e confirmou que a faixa preta superior desapareceu. Preservar ambos. Pediu base menos compacta e tela integrada ao estilo SP.
