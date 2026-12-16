@@ -108,13 +108,14 @@ internal fun PhysicalPortrait(
     display: @Composable () -> Unit, button: @Composable (SpKey) -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black),contentAlignment=Alignment.Center) {
-        val w = minOf(maxWidth.value*.93f, maxHeight.value*.64f)
-        val h = minOf(maxHeight.value*.986f, w*2.18f)
-        val lid = h*.46f
+        val shell = portraitShell(maxWidth.value, maxHeight.value)
+        val w = shell.width
+        val h = shell.height
+        val lid = shell.lid
         val deck = h-lid
-        val viewport = fitDisplay(w*.835f, lid*.86f-w*.11f, aspect, settings.gameScreenScalePercent)
-        val slackX = ((w*.835f-viewport.width)/2).coerceAtLeast(0f)
-        val slackY = ((lid*.86f-w*.11f-viewport.height)/2).coerceAtLeast(0f)
+        val viewport = fitDisplay(shell.displayWidth, shell.displayHeight, aspect, settings.gameScreenScalePercent)
+        val slackX = ((shell.displayWidth-viewport.width)/2).coerceAtLeast(0f)
+        val slackY = ((shell.displayHeight-viewport.height)/2).coerceAtLeast(0f)
         Box(Modifier.size(w.dp,h.dp)) {
             CaseMould(Modifier.matchParentSize())
             Image(painterResource(R.drawable.nexora_cat_mascot), null,
@@ -160,7 +161,9 @@ internal fun PhysicalPortrait(
                 @Composable fun place(key: SpKey,x: Float,y: Float) {
                     val shoulder = key.cell == 11 || key.cell == 13
                     val width = if (shoulder) key.dp * (198f/76f) else key.dp.toFloat()
-                    Box(Modifier.offset((x-width/2).dp,(y-key.dp/2).dp)
+                    val left = (x-width/2).coerceIn(0f,(w-width).coerceAtLeast(0f))
+                    val top = (y-key.dp/2).coerceIn(0f,(h-key.dp).coerceAtLeast(0f))
+                    Box(Modifier.offset(left.dp,top.dp)
                         .size(width.dp,key.dp.dp).semantics { contentDescription = key.name }) {
                         if (key.cell == 5) Canvas(Modifier.matchParentSize()) {
                             inscription(key.name,Offset(size.width/2,-w.dp.toPx()*.016f),
