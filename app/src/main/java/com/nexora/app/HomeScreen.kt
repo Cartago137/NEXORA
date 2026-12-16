@@ -46,15 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 
-private val HomeBackground = Color(0xFF100B18)
-private val HomePanel = Color(0xFF1B1226)
-private val HomePanelLight = Color(0xFF30203F)
-private val HomePurple = Color(0xFF9B63FF)
 private val HomeViolet = Color(0xFF6738A8)
-private val HomePink = Color(0xFFE879B8)
-private val HomeText = Color(0xFFF7F1FC)
-private val HomeMuted = Color(0xFFB7AFC2)
-private val HomeLine = Color(0xFF49335C)
 
 @Composable
 internal fun NexoraHomeScreen(
@@ -68,9 +60,9 @@ internal fun NexoraHomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(HomeBackground)
+            .background(NexoraBackground)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = NexoraPagePadding, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -78,12 +70,12 @@ internal fun NexoraHomeScreen(
                 Box(
                     modifier = Modifier
                         .size(width = 26.dp, height = 2.dp)
-                        .background(HomePink, RoundedCornerShape(2.dp))
+                        .background(NexoraPink, RoundedCornerShape(2.dp))
                 )
                 Text(
                     stringResource(R.string.home_welcome),
                     modifier = Modifier.padding(start = 8.dp),
-                    color = HomePink,
+                    color = NexoraPink,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.2.sp
@@ -91,14 +83,14 @@ internal fun NexoraHomeScreen(
             }
             Text(
                 stringResource(R.string.home_continue),
-                color = HomeText,
+                color = NexoraText,
                 fontSize = 27.sp,
                 lineHeight = 32.sp,
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
                 stringResource(R.string.home_subtitle_new),
-                color = HomeMuted,
+                color = NexoraMuted,
                 fontSize = 13.sp
             )
         }
@@ -107,7 +99,7 @@ internal fun NexoraHomeScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.home_featured_eyebrow),
-                    color = HomePink,
+                    color = NexoraPink,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.8.sp
@@ -117,7 +109,7 @@ internal fun NexoraHomeScreen(
                     modifier = Modifier
                         .weight(1f)
                         .height(1.dp)
-                        .background(HomeLine.copy(alpha = 0.7f))
+                        .background(NexoraLine.copy(alpha = 0.7f))
                 )
             }
 
@@ -139,7 +131,7 @@ internal fun NexoraHomeScreen(
                         BorderStroke(
                             1.dp,
                             Brush.linearGradient(
-                                listOf(HomePurple.copy(alpha = 0.55f), HomePink.copy(alpha = 0.18f))
+                                listOf(NexoraPurple.copy(alpha = 0.55f), NexoraPink.copy(alpha = 0.18f))
                             )
                         ),
                         RoundedCornerShape(28.dp)
@@ -180,14 +172,14 @@ internal fun NexoraHomeScreen(
                                     if (isLastPlayed) R.string.home_last_game
                                     else R.string.home_featured_game
                                 ),
-                                color = HomePink,
+                                color = NexoraPink,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.5.sp
                             )
                             Text(
                                 featuredGame.name.substringBeforeLast('.'),
-                                color = HomeText,
+                                color = NexoraText,
                                 fontSize = if (wide) 23.sp else 18.sp,
                                 lineHeight = if (wide) 28.sp else 22.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -201,11 +193,11 @@ internal fun NexoraHomeScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(6.dp)
-                                        .background(HomePurple, CircleShape)
+                                        .background(NexoraPurple, CircleShape)
                                 )
                                 Text(
-                                    stringResource(R.string.home_gba_label),
-                                    color = HomeMuted,
+                                    consoleLabel(featuredGame.name),
+                                    color = NexoraMuted,
                                     fontSize = 10.sp,
                                     letterSpacing = 1.2.sp
                                 )
@@ -218,7 +210,7 @@ internal fun NexoraHomeScreen(
                                     .shadow(10.dp, RoundedCornerShape(14.dp)),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = HomePurple,
+                                    containerColor = NexoraPurple,
                                     contentColor = Color.White
                                 )
                             ) {
@@ -243,21 +235,21 @@ internal fun NexoraHomeScreen(
                         ) {
                             Text(
                                 stringResource(R.string.home_next_adventure),
-                                color = HomePink,
+                                color = NexoraPink,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.3.sp
                             )
                             Text(
                                 stringResource(R.string.home_collection_start),
-                                color = HomeText,
+                                color = NexoraText,
                                 fontSize = 18.sp,
                                 lineHeight = 22.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
                             Text(
                                 stringResource(R.string.home_add_game_hint),
-                                color = HomeMuted,
+                                color = NexoraMuted,
                                 fontSize = 11.sp
                             )
                             Button(
@@ -265,7 +257,7 @@ internal fun NexoraHomeScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = HomePurple,
+                                    containerColor = NexoraPurple,
                                     contentColor = Color.White
                                 )
                             ) {
@@ -289,21 +281,21 @@ internal fun NexoraHomeScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             stringResource(R.string.home_continue_exploring),
-                            color = HomeText,
+                            color = NexoraText,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp
                         )
                         Text(
-                            stringResource(R.string.home_gba_label),
-                            color = HomeMuted,
+                            stringResource(R.string.home_collection_console_label),
+                            color = NexoraMuted,
                             fontSize = 9.sp,
                             letterSpacing = 1.4.sp
                         )
                     }
                     Text(
                         stringResource(R.string.home_view_library),
-                        color = HomePink,
+                        color = NexoraPink,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
@@ -321,14 +313,15 @@ internal fun NexoraHomeScreen(
                             modifier = Modifier
                                 .width(132.dp)
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(HomePanel)
-                                .border(1.dp, HomeLine.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                                .background(NexoraPanel)
+                                .border(1.dp, NexoraLine.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
                                 .clickable { onPlayGame(game) }
                                 .padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
                             GameCoverArtwork(
                                 gameName = game.name,
+                                fallbackLabel = consoleLabel(game.name),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(118.dp)
@@ -336,7 +329,7 @@ internal fun NexoraHomeScreen(
                             )
                             Text(
                                 game.name.substringBeforeLast('.'),
-                                color = HomeText,
+                                color = NexoraText,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 2,
@@ -355,8 +348,8 @@ internal fun NexoraHomeScreen(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = HomePanelLight,
-                    contentColor = HomeText
+                    containerColor = NexoraPanelLight,
+                    contentColor = NexoraText
                 )
             ) {
                 Text(stringResource(R.string.home_library_cta), fontWeight = FontWeight.Bold)
@@ -366,7 +359,7 @@ internal fun NexoraHomeScreen(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = HomePurple,
+                    containerColor = NexoraPurple,
                     contentColor = Color.White
                 )
             ) {
@@ -398,7 +391,7 @@ private fun FeaturedGameArtwork(
             )
             .border(
                 1.dp,
-                Brush.linearGradient(listOf(HomePink.copy(alpha = 0.65f), HomePurple.copy(alpha = 0.25f))),
+                Brush.linearGradient(listOf(NexoraPink.copy(alpha = 0.65f), NexoraPurple.copy(alpha = 0.25f))),
                 RoundedCornerShape(17.dp)
             ),
         contentAlignment = Alignment.Center
@@ -408,10 +401,11 @@ private fun FeaturedGameArtwork(
                 .align(Alignment.TopEnd)
                 .padding(10.dp)
                 .size(44.dp)
-                .background(HomePink.copy(alpha = 0.10f), CircleShape)
+                .background(NexoraPink.copy(alpha = 0.10f), CircleShape)
         )
         GameCoverArtwork(
             gameName = gameName,
+            fallbackLabel = consoleLabel(gameName),
             modifier = Modifier.fillMaxSize()
         )
     }
@@ -431,12 +425,12 @@ private fun EmptyFeaturedArtwork(
                     listOf(Color(0xFF59347A), Color(0xFF2A1B3A), Color(0xFF17111F))
                 )
             )
-            .border(1.dp, HomePurple.copy(alpha = 0.45f), RoundedCornerShape(17.dp)),
+            .border(1.dp, NexoraPurple.copy(alpha = 0.45f), RoundedCornerShape(17.dp)),
         contentAlignment = Alignment.Center
     ) {
         Text(
             "N",
-            color = HomePurple,
+            color = NexoraPurple,
             fontSize = 72.sp,
             fontWeight = FontWeight.Black
         )
