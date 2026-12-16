@@ -1,5 +1,12 @@
 # NEXORA — Project Continuity and Engineering State
 
+## 2026-12-15 21:35 (Brasília, UTC−3) — 0.6.11 / 28 horizontal Micro e cores
+
+- Última versão usada por contexto: 0.6.10 / 27. Usuário pediu mudança horizontal e perguntou sobre personalização. PR #57 em rascunho, feature/micro-shell-0.6.11, base e09b9d0, build c64391fbd3265bab61e7c7ec36198542ae9c0a6a.
+- Horizontal com moldura central escura, marca, laterais com relevo, MENU à esquerda, SELECT/START à direita e área disponível de até 90% da altura da carcaça. Geometria vertical preservada. Configurações > Controles > Carcaça permite seis acabamentos, prévia horizontal e reexibição sem excluir foto. Cor compartilhada pelas orientações, violeta padrão. Sem mudança de áudio, núcleo ou saves.
+- Run 49684287642 bem-sucedida, testes JVM aprovados. Artefato 16947184191, ZIP verificado, SHA-256 do APK 38332af09b869e877bbd32a7e311f385701f3723e1dd52e450684ae294933656. Assinatura v2 e conteúdo conferidos, certificado compatível, com.nexora.app 0.6.11/28, arm64-v8a e x86_64.
+- Pendente validar em aparelho conforto e contraste na horizontal, persistência da cor ao reiniciar, rotação e configurações personalizadas. Sem merge ou publicação.
+
 ## 2026-12-15 21:24 (Brasília, UTC−3) — Visor e carcaça 0.6.10 / 27
 
 - Última versão usada por contexto: 0.6.9 / 26. Capturas de jogo nas duas orientações. Pedido de ampliar um pouco o visor e deixar o conjunto mais natural. L/R apareciam acima dos encaixes, horizontal usava os sprites claros antigos.
