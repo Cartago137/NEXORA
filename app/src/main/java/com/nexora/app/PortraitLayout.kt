@@ -1,10 +1,11 @@
 package com.nexora.app
 
+internal const val MICRO_DISPLAY_FRACTION = .612f
 internal const val LID_RATIO = .468f
 
 internal data class ShellSize(val width: Float, val height: Float, val horizontal: Boolean) {
     val lid = height * LID_RATIO
-    val displayWidth = width * (if (horizontal) .612f else .89f)
+    val displayWidth = width * (if (horizontal) MICRO_DISPLAY_FRACTION else .89f)
     val displayHeight = if (horizontal) height * .90f else lid * .86f - width * .10f
     val screenY = if (horizontal) height * .478f else lid / 2 - width * .02f
     val rail = (width - displayWidth) / 2
