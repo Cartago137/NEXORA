@@ -23,3 +23,17 @@ build_core phone -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OS
 sdk=$(xcrun --sdk iphoneos --show-sdk-path)
 xcrun clang -target arm64-apple-ios17.0 -isysroot "$sdk" -O2 -Imgba/include -Iphone/include -c "$root/ios/Core.c" -o Core.o
 swift "$root/ios/Icon.swift" "$root/app/src/main/res/drawable/nexora_cat_mascot.xml"
+app=Payload/NEXORA.app
+mkdir -p "$app/licenses"
+cp Icon*.png "$app/"
+cp "$root"/app/src/main/assets/licenses/*.txt "$app/licenses/"
+cp "$root/ios/Info.plist" "$app/"
+plutil -lint "$app/Info.plist"
+xcrun swiftc -sdk "$sdk" -target arm64-apple-ios17.0 -swift-version 5 -O -parse-as-library \
+    -import-objc-header "$root/ios/Core.h" "$root/ios/Library.swift" "$root/ios/Player.swift" \
+    Core.o phone/libmgba.a -lc++ -o "$app/NEXORA"
+lipo "$app/NEXORA" -verify_arch arm64
+otool -L "$app/NEXORA"
+ditto -c -k --keepParent Payload "$root/NEXORA.ipa"
+unzip -t "$root/NEXORA.ipa"
+shasum -a 256 "$root/NEXORA.ipa"
