@@ -3,7 +3,36 @@
 #include <stdio.h>
 #include <string.h>
 
+static void checkBattery(void) {
+    unsigned char rom[32768] = {0};
+    // MBC1 + battery, enable external RAM and store a test byte.
+    memcpy(rom+0x100,"\xc3\x50\x01\x00\xce\xed\x66\x66",8);
+    rom[0x147]=3;
+    rom[0x149]=2;
+    memcpy(rom+0x150,"\x3e\x0a\xea\x00\x00\x3e\x42\xea\x00\xa0\x18\xfe",12);
+    FILE *f=fopen("persist.gb","wb");
+    assert(f && fwrite(rom,1,sizeof rom,f)==sizeof rom);
+    fclose(f);
+    remove("persist.sav");
+    assert(nxOpen("persist.gb","persist.sav"));
+    int16_t audio[4096];
+    for(int n=0;n<320;n++) {
+        nxFrame(0);
+        nxAudio(audio,2048);
+    }
+    nxClose();
+    f=fopen("persist.sav","rb");
+    assert(f);
+    int value=fgetc(f);
+    fclose(f);
+    assert(value == 66);
+    remove("persist.gb");
+    remove("persist.sav");
+    puts("GB battery persistence OK");
+}
+
 int main(void) {
+    checkBattery();
     unsigned char rom[32768] = {0};
     int16_t audio[4096];
     for (int i = 0; i < 3; i++) {
