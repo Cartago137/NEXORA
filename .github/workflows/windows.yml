@@ -1,0 +1,19 @@
+name: NEXORA Windows
+on:
+  push:
+    branches: ['desktop/windows']
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build and test native x64 engine
+        shell: bash
+        run: bash windows/core.sh
