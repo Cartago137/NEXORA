@@ -17,3 +17,11 @@ jobs:
       - name: Build and test native x64 engine
         shell: bash
         run: bash windows/core.sh
+      - name: Compile desktop and check startup, import, video and save states
+        run: ./windows/build.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NEXORA-Windows-x64-0.1.0
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
