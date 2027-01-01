@@ -14,11 +14,18 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - name: Compile Windows interface
+        run: ./windows/build.ps1
       - name: Build and test native x64 engine
         shell: bash
         run: bash windows/core.sh
-      - name: Compile desktop and check startup, import, video and save states
-        run: ./windows/build.ps1
+      - name: Check startup, import, video and save states
+        run: ./windows/test.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: UI-test
+          path: smoke-app/preview.png
+          retention-days: 1
       - uses: actions/upload-artifact@v6
         with:
           name: NEXORA-Windows-x64-0.1.0
