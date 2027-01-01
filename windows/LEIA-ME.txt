@@ -1,0 +1,39 @@
+NEXORA Desktop   /   0.1.0   •   Windows 10 e 11 de 64 bits
+
+Extraia o ZIP inteiro para uma pasta em que você possa gravar arquivos.
+Abra NEXORA.exe. Mantenha NexoraCore.dll ao lado do programa.
+Não precisa instalar o emulador. Requer .NET Framework 4.8 e Windows x64.
+
+Use Importar jogos ou arraste arquivos .gb, .gbc e .gba descompactados.
+Ao arrastar uma pasta, apenas os jogos diretamente dentro dela são importados.
+As ROMs são copiadas para Dados. Duplicatas com outro nome usam o mesmo perfil.
+Para usar capas locais, coloque um PNG ou JPG ao lado da ROM com o mesmo
+nome antes de importar. Exemplo: Aventura.gba e Aventura.png.
+Também é possível escolher a capa pelo botão direito.
+Sem capa, uma captura da última partida aparece quando você volta à biblioteca.
+
+Digite na biblioteca para pesquisar. Use setas e Enter ou clique para jogar.
+O botão direito abre opções de capa, favorito, pasta e progresso .sav.
+Use .sav da mesma versão do jogo. Os estados rápidos de outros emuladores
+não são arquivos .sav. Um .sav anterior é copiado para .bak ao importar.
+Faça uma cópia de Dados e teclas.txt antes de trocar de versão ou de PC.
+
+Teclado padrão
+Setas      Direcional             X / Z          A / B
+A / S      L / R                  Enter / Backspace   Start / Select
+Esc        Pausa ou continua      F11            Tela cheia ou janela
+F2         1x, 1,5x, 2x, 3x       F3             Som
+1 a 5      Selecionar estado      F5 / F8        Salvar / carregar estado
+H na pausa    Voltar à biblioteca
+Acesse Controles para remapear o teclado. O turbo suspende o áudio.
+Controle XInput, primeiro jogador: direcional ou analógico esquerdo,
+A, B, LB, RB, Start e Back. Clique no analógico esquerdo para pausar.
+Use o mouse para escolher as opções da pausa.
+Esta versão não tem Link Cable nem busca de capas na internet.
+
+Projeto e fontes: https://github.com/Cartago137/NEXORA/tree/desktop/windows
+Núcleo mGBA 0.10.5, revisão 26b7884bc25a5933960f3cdcd98bac1ae14d42e2
+https://github.com/mgba-emu/mgba/tree/26b7884bc25a5933960f3cdcd98bac1ae14d42e2
+Licenças de mGBA, blip_buf e inih em Licenses. O script windows/core.sh
+recompila a DLL separada com MinGW64, CMake e Ninja. Para trocar a biblioteca,
+aplique suas alterações após a verificação da revisão e antes do CMake.

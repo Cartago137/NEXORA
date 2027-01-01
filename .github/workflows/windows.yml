@@ -1,0 +1,34 @@
+name: NEXORA Windows
+on:
+  push:
+    branches: ['desktop/windows']
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Compile Windows interface
+        run: ./windows/build.ps1
+      - name: Build and test native x64 engine
+        shell: bash
+        run: bash windows/core.sh
+      - name: Check startup, import, video and save states
+        run: ./windows/test.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: UI-test
+          path: smoke-app/preview.png
+          retention-days: 1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NEXORA-Windows-x64-0.1.0
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
