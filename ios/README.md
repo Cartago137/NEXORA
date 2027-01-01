@@ -20,6 +20,6 @@ Versão de desenvolvimento para iPhone arm64 com iOS 17 ou posterior. O aparelho
 
 ## Compilação
 
-Em um Mac com Xcode, Git e CMake, rode `bash ios/build.sh` na raiz. O fluxo do GitHub usa macos-26. O script valida o hash da revisão do mGBA, remove a configuração de alvo macOS para a compilação cruzada, executa testes sintéticos no host, compila para arm64 e gera o pacote sem assinatura de distribuição. Não são incluídas ROMs ou BIOS proprietárias.
+Em um Mac com Xcode, Git e CMake, rode `bash ios/build.sh` na raiz. O fluxo do GitHub usa macos-15-intel. O script valida o hash da revisão do mGBA, remove a configuração de alvo macOS para a compilação cruzada, executa testes sintéticos no host, compila para arm64 e gera o pacote sem assinatura de distribuição. Não são incluídas ROMs ou BIOS proprietárias.
 
 O script liga mGBA 0.10.5 estaticamente, incluindo blip_buf e inih. As licenças ficam em licenses no pacote. O código da integração está nesta pasta. Para recompilar com alterações na biblioteca, aplique-as na cópia de mgba no script após a conferência do commit e antes de build_core. Revisar as obrigações de distribuição de código e religação antes de uma publicação. Consulte [os avisos](../docs/THIRD_PARTY_NOTICES.md).
