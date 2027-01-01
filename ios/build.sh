@@ -19,6 +19,7 @@ build_core host
 clang -Imgba/include -Ihost/include "$root/ios/Core.c" "$root/ios/Smoke.c" host/libmgba.a -framework Foundation -o smoke
 ./smoke >smoke.log || { tail -30 smoke.log; exit 1; }
 grep 'frames OK' smoke.log
-build_core phone -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY
+build_core phone -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0
 sdk=$(xcrun --sdk iphoneos --show-sdk-path)
 xcrun clang -target arm64-apple-ios17.0 -isysroot "$sdk" -O2 -Imgba/include -Iphone/include -c "$root/ios/Core.c" -o Core.o
+swift "$root/ios/Icon.swift" "$root/app/src/main/res/drawable/nexora_cat_mascot.xml"
