@@ -1,4 +1,10 @@
 # NEXORA — Project Continuity and Engineering State
+## 2027-01-01 19:21 (Brasília, UTC−3) — iOS 0.1.0 / 1
+
+- Primeira linha iOS, branch ios/iphone11, PR #58 em rascunho, base Android 0.6.11 / 28 (6017691, última compilação registrada, instalação dessa versão não confirmada). Android permanece intacto.
+- Commit de compilação 5c1a0c2c478ca2a814016e9a04511784231c9ca9. GitHub Actions 53208032126 concluída com sucesso, artefato 18429361977. Executável Mach-O arm64 e hashes do ZIP e do IPA conferidos após download. SHA-256 IPA c78f9e5ecaf9b624479f8e4ecef18f31193593d501aeda74fc12a3fdae09e6bb.
+- SwiftUI, mGBA 0.10.5, iOS 17+, IPA para assinatura pessoal. Testes sintéticos de GB/GBC/GBA no host, vídeo, contagem de amostras, estados e persistência GB aprovados. Guia em ios/README.md.
+- Pendente assinar e validar instalação, tela, som, multitoque, estados e transferência de .sav no iPhone 11 com iOS 27.3.1. Sem confirmação de uso no aparelho. Sem publicação ou merge.
 
 ## 2026-12-15 21:35 (Brasília, UTC−3) — 0.6.11 / 28 horizontal Micro e cores
 

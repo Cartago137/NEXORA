@@ -1,0 +1,25 @@
+name: NEXORA iPhone
+on:
+  push:
+    branches: ['ios/**']
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Test core and build for iPhone
+        run: bash ios/build.sh
+      - uses: actions/upload-artifact@v6
+        if: hashFiles('NEXORA.ipa') != ''
+        with:
+          name: NEXORA-iOS-0.1.0-unsigned
+          path: NEXORA.ipa
+          if-no-files-found: error
+          retention-days: 14
