@@ -1,4 +1,10 @@
 # NEXORA — Project Continuity and Engineering State
+
+## 2027-01-01 20:10 (Brasília, UTC−3) — Windows Desktop 0.1.0 x64
+
+- Primeira compilação Windows, desktop/windows, PR #59 em rascunho, base 2ffbb3e (iOS 0.1.0 / 1, Android 0.6.11 / 28). Sem confirmação de instalação no PC. As outras plataformas não foram alteradas.
+- Compilação 2485dde28cd2150b67370f8a15673bcdaa060ace, GitHub Actions 53214050198 aprovada. Artefato 18431223032. ZIP conferido após download, SHA-256 94fad1c53c30c81592da82b2314f8f03990fc2d73f7f9791d190c6663b3d12bc. NEXORA.exe x64 SHA-256 1c4a8a89379ebfc2090419c00fbfbd88a3ee9bf94ab5a36580b92bcb0820926d. Manter NexoraCore.dll junto ao executável.
+- Windows CI validou três formatos sintéticos, áudio gerado, persistência GB, abertura da interface, acentos, duplicatas por conteúdo, cinco estados e captura. Conferida a imagem da biblioteca. Pendente validar jogos reais, som, teclado e XInput no PC. Capas locais e captura automática, sem catálogo remoto nem Link Cable. Sem merge.
 ## 2027-01-01 19:21 (Brasília, UTC−3) — iOS 0.1.0 / 1
 
 - Primeira linha iOS, branch ios/iphone11, PR #58 em rascunho, base Android 0.6.11 / 28 (6017691, última compilação registrada, instalação dessa versão não confirmada). Android permanece intacto.
