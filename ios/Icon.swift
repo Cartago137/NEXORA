@@ -2,7 +2,7 @@ import AppKit
 let xml = try XMLDocument(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]), options: [])
 let paths = try xml.nodes(forXPath: "//path") as! [XMLElement]
 for pixels in [120,180] {
-    let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
     let context = NSGraphicsContext.current!.cgContext
     context.setFillColor(NSColor(srgbRed: 0.09, green: 0.08, blue: 0.14, alpha: 1).cgColor)
@@ -10,7 +10,7 @@ for pixels in [120,180] {
     context.translateBy(x: 0, y: CGFloat(pixels))
     context.scaleBy(x: CGFloat(pixels)/512, y: -CGFloat(pixels)/512)
     for element in paths {
-        let data = element.attribute(forName: "android:pathData")!.stringValue!
+        let data = element.attributes!.first(where: { $0.localName == "pathData" })!.stringValue!
         let path = NSBezierPath()
         path.windingRule = .evenOdd
         var tokens = data.split(separator: " ").makeIterator()

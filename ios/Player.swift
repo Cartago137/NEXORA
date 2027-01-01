@@ -23,7 +23,7 @@ final class Session: NSObject, ObservableObject {
     func start(_ game: Game) {
         guard !running else { return }
         directory = game.folder
-        guard nxOpen(game.rom.path, directory.appending(path: "battery.sav").path) else {
+        guard nxOpen(game.rom.path, game.battery.path) else {
             error = "Não foi possível abrir o jogo ou o arquivo de salvamento."
             paused = true
             return

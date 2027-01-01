@@ -13,6 +13,16 @@ struct Game: Codable, Identifiable {
     static let root = URL.documentsDirectory.appending(path: "NEXORA")
     var folder: URL { Self.root.appending(path: id) }
     var rom: URL { folder.appending(path: "game." + ext) }
+    var battery: URL { folder.appending(path: "battery.sav") }
+    var hasSave: Bool { ((try? battery.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) > 0 }
+    func importSave(_ url: URL) throws {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        guard !hasSave, url.pathExtension.lowercased() == "sav", (1...1048576).contains(size)
+        else { throw CocoaError(.fileReadCorruptFile) }
+        try Data(contentsOf: url).write(to: battery, options: .atomic)
+    }
     var metadata: URL { folder.appending(path: "info.json") }
     func store() throws {
         try JSONEncoder().encode(self).write(to: metadata, options: .atomic)
@@ -69,6 +79,7 @@ struct Library: View {
     @State private var busy = false
     @State private var active: Game?
     @State private var editing: Game?
+    @State private var saveTarget: Game?
     @State private var photo: PhotosPickerItem?
     @State private var message: String?
     private var visible: [Game] {
@@ -138,6 +149,14 @@ struct Library: View {
                                 copy.favorite.toggle()
                                 update(copy)
                             }, edit: { editing = game })
+                            .contextMenu {
+                                Button("Trocar capa", systemImage: "photo") { editing = game }
+                                if game.hasSave {
+                                    ShareLink(item: game.battery) { Label("Exportar .sav", systemImage: "square.and.arrow.up") }
+                                } else {
+                                    Button("Importar .sav", systemImage: "square.and.arrow.down") { saveTarget = game }
+                                }
+                            }
                         }
                     }
                 }.padding()
@@ -156,6 +175,12 @@ struct Library: View {
                 busy = false
                 do { games = try Game.readLibrary() } catch { message = error.localizedDescription }
                 if !failed.isEmpty { message = "Não foi possível importar " + failed.joined(separator: ", ") }
+            }
+        }
+        .sheet(item: $saveTarget) { game in
+            SavePicker(game: game) { result in
+                saveTarget = nil
+                message = result
             }
         }
         .sheet(item: $editing) { game in
@@ -221,6 +246,25 @@ struct GameCard: View {
             Button(action: play) { Text(game.title).font(.subheadline.bold()).multilineTextAlignment(.leading).lineLimit(2) }.tint(.white)
         }.task(id: game.cover) {
             if let file = game.cover { cover = UIImage(contentsOfFile: game.folder.appending(path: file).path) }
+        }
+    }
+}
+
+struct SavePicker: View {
+    let game: Game
+    let finish: (String) -> Void
+    @State private var picker = false
+    var body: some View {
+        VStack(spacing: 18) {
+            Text(game.title).font(.headline)
+            Text("Escolha o arquivo .sav da mesma versão do jogo. Estados rápidos não são compatíveis com esta opção.")
+            Button("Abrir Arquivos") { picker = true }.buttonStyle(.borderedProminent)
+        }.padding().presentationDetents([.medium])
+        .fileImporter(isPresented: $picker, allowedContentTypes: [.item]) { result in
+            do {
+                try game.importSave(result.get())
+                finish("Progresso importado para " + game.title)
+            } catch { finish("Confira o arquivo .sav. Um progresso existente não será substituído.") }
         }
     }
 }
